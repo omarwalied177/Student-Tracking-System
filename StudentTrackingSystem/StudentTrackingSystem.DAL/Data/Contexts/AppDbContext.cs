@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using StudentTrackingSystem.DAL.Data.Models;
 using StudentTrackingSystem.Models;
 using Microsoft.AspNetCore.Identity; // تأكد إن ده موجود علشان يلاقي Student
+using Microsoft.Extensions.Configuration;
 
 namespace StudentTrackingSystem.DAL.Data.Contexts
 {
@@ -37,8 +38,11 @@ namespace StudentTrackingSystem.DAL.Data.Contexts
         public DbSet<StudentQuizSubmission> StudentQuizSubmissions { get; set; }
         public DbSet<StudentQuizAnswer> StudentQuizAnswers { get; set; }
 
-        public AppDbContext(DbContextOptions<AppDbContext> options) : base(options)
+        private readonly IConfiguration _configuration;
+
+        public AppDbContext(DbContextOptions<AppDbContext> options, IConfiguration configuration) : base(options)
         {
+            _configuration = configuration;
         }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -177,8 +181,16 @@ namespace StudentTrackingSystem.DAL.Data.Contexts
 
         private void SeedUsers()
         {
-            var userId = Guid.NewGuid().ToString("D"); 
-            var user = Users.FirstOrDefault(u => u.Email == "admin@admin.eg");
+            // The first administrator is not hardcoded: set SeedAdmin:Email and SeedAdmin:Password
+            // (user-secrets or environment variables). With no values, no administrator is created.
+            var seedEmail = _configuration["SeedAdmin:Email"];
+            var seedPassword = _configuration["SeedAdmin:Password"];
+
+            if (string.IsNullOrWhiteSpace(seedEmail) || string.IsNullOrWhiteSpace(seedPassword))
+                return;
+
+            var userId = Guid.NewGuid().ToString("D");
+            var user = Users.FirstOrDefault(u => u.Email == seedEmail);
 
             if (user != null)
                 return;
@@ -186,10 +198,10 @@ namespace StudentTrackingSystem.DAL.Data.Contexts
             user = new AppUser
             {
                 Id = userId,
-                Email = "admin@admin.eg",
-                UserName = "admin@admin.eg",
-                NormalizedUserName = "admin@admin.eg".ToUpper(),
-                NormalizedEmail = "admin@admin.eg".ToUpper(),
+                Email = seedEmail,
+                UserName = seedEmail,
+                NormalizedUserName = seedEmail.ToUpper(),
+                NormalizedEmail = seedEmail.ToUpper(),
                 EmailConfirmed = true,
                 PhoneNumberConfirmed = true,
                 PhoneNumber = "01000000000",
@@ -203,7 +215,7 @@ namespace StudentTrackingSystem.DAL.Data.Contexts
             };
 
             var hasher = new PasswordHasher<IdentityUser>();
-            user.PasswordHash = hasher.HashPassword(user, "P@ssw0rd");
+            user.PasswordHash = hasher.HashPassword(user, seedPassword);
 
             Users.Add(user);
 

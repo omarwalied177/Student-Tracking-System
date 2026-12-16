@@ -14,6 +14,8 @@ dotnet user-secrets set "MailSettings:Email" "you@example.com"
 dotnet user-secrets set "MailSettings:Password" "your-gmail-app-password"
 ```
 
+The first administrator is seeded from `SeedAdmin:Email` and `SeedAdmin:Password` (`dotnet user-secrets set "SeedAdmin:Email" "you@example.com"`). With neither set, no administrator is created, so a fresh clone has no account with a known password.
+
 The same keys work as environment variables (`ConnectionStrings__DefaultConnection`, `MailSettings__Email`, `MailSettings__Password`), which is what a host uses. `appsettings.example.json` shows every key and its expected shape. The app refuses to start without a connection string instead of falling back to a default.
 
 ## Uploaded files
@@ -28,4 +30,4 @@ dotnet ef database update --project StudentTrackingSystem.DAL --startup-project 
 dotnet run --project StudentTrackingSystem.Pl
 ```
 
-The database is created and seeded on startup. The seeded administrator account is created with a default password in `AppDbContext.SeedUsers` and should be changed before any deployment.
+The database is created and seeded on startup. No account is created unless `SeedAdmin:Email` and `SeedAdmin:Password` are set.
