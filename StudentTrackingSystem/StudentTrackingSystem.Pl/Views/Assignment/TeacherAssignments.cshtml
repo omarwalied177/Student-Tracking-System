@@ -98,7 +98,7 @@
                                                     @if (!string.IsNullOrEmpty(item.FileUrl))
                                                     {
                                                         <div class="mb-3">
-                                                            <a href="~/assignments/@item.FileUrl" target="_blank" class="btn btn-outline-primary btn-sm rounded-pill">
+                                                            <a asp-action="DownloadAssignment" asp-route-id="@item.Id" target="_blank" class="btn btn-outline-primary btn-sm rounded-pill">
                                                                 <i class="fas fa-download me-1"></i> Download Assignment
                                                             </a>
                                                         </div>

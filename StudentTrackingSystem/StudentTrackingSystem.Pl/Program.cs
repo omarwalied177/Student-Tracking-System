@@ -41,6 +41,7 @@ namespace StudentTrackingSystem
                 builder.Services.AddScoped<IParentRepository, ParentRepository>();
                 builder.Services.AddScoped<IGradeRepository, GradeRepository>();
                 builder.Services.AddScoped<IEmailService, EmailService>();
+                builder.Services.AddSingleton<StudentTrackingSystem.Pl.Services.FileStorageService>();
                 builder.Services.AddScoped<EmailService>();
 
                 // Add Generic Repository for Attendance

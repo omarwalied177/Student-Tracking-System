@@ -9,6 +9,7 @@ using System.Security.Claims;
 using System.Threading.Tasks;
 using StudentTrackingSystem.DAL.Data.Contexts;
 using Microsoft.AspNetCore.Hosting;
+using StudentTrackingSystem.Pl.Services;
 using System.IO;
 using System.Linq;
 using Microsoft.AspNetCore.Mvc.Rendering;
@@ -20,13 +21,13 @@ namespace StudentTrackingSystem.Pl.Controllers
     public class AssignmentController : Controller
     {
         private readonly AppDbContext _context;
-        private readonly IWebHostEnvironment _webHostEnvironment;
+        private readonly FileStorageService _fileStorage;
         private readonly ILogger<AssignmentController> _logger;
 
-        public AssignmentController(AppDbContext context, IWebHostEnvironment webHostEnvironment, ILogger<AssignmentController> logger)
+        public AssignmentController(AppDbContext context, FileStorageService fileStorage, ILogger<AssignmentController> logger)
         {
             _context = context;
-            _webHostEnvironment = webHostEnvironment;
+            _fileStorage = fileStorage;
             _logger = logger;
         }
         [Authorize(Roles = "Teatcher,Admin,Student")]
@@ -70,6 +71,13 @@ namespace StudentTrackingSystem.Pl.Controllers
         [Authorize(Roles = "Teatcher,Admin")]
         public async Task<IActionResult> Create(CreateAssignmentDTO model)
         {
+            if (model.AssignmentFile != null)
+            {
+                var fileError = _fileStorage.Validate(model.AssignmentFile);
+                if (fileError != null)
+                    ModelState.AddModelError(nameof(model.AssignmentFile), fileError);
+            }
+
             if (!ModelState.IsValid)
             {
                 ViewBag.Grades = await _context.Grades
@@ -104,19 +112,7 @@ namespace StudentTrackingSystem.Pl.Controllers
 
             if (model.AssignmentFile != null)
             {
-                string uploadsFolder = Path.Combine(_webHostEnvironment.WebRootPath, "assignments");
-                string uniqueFileName = Guid.NewGuid().ToString() + "_" + model.AssignmentFile.FileName;
-                string filePath = Path.Combine(uploadsFolder, uniqueFileName);
-
-                if (!Directory.Exists(uploadsFolder))
-                    Directory.CreateDirectory(uploadsFolder);
-
-                using (var fileStream = new FileStream(filePath, FileMode.Create))
-                {
-                    await model.AssignmentFile.CopyToAsync(fileStream);
-                }
-
-                assignment.FileUrl = uniqueFileName;
+                assignment.FileUrl = await _fileStorage.SaveAsync(model.AssignmentFile, "assignments");
             }
 
             _context.Assignments.Add(assignment);
@@ -199,6 +195,13 @@ namespace StudentTrackingSystem.Pl.Controllers
         [Authorize(Roles = "Student")]
         public async Task<IActionResult> Submit(SubmitAssignmentDTO model)
         {
+            if (model.SubmissionFile != null)
+            {
+                var fileError = _fileStorage.Validate(model.SubmissionFile);
+                if (fileError != null)
+                    ModelState.AddModelError(nameof(model.SubmissionFile), fileError);
+            }
+
             if (!ModelState.IsValid)
             {
                 return View(model);
@@ -229,19 +232,7 @@ namespace StudentTrackingSystem.Pl.Controllers
 
                 if (model.SubmissionFile != null)
                 {
-                    string uploadsFolder = Path.Combine(_webHostEnvironment.WebRootPath, "submissions");
-                    string uniqueFileName = Guid.NewGuid().ToString() + "_" + model.SubmissionFile.FileName;
-                    string filePath = Path.Combine(uploadsFolder, uniqueFileName);
-
-                    if (!Directory.Exists(uploadsFolder))
-                        Directory.CreateDirectory(uploadsFolder);
-
-                    using (var fileStream = new FileStream(filePath, FileMode.Create))
-                    {
-                        await model.SubmissionFile.CopyToAsync(fileStream);
-                    }
-
-                    submission.SubmittedFileUrl = uniqueFileName;
+                    submission.SubmittedFileUrl = await _fileStorage.SaveAsync(model.SubmissionFile, "submissions");
                 }
 
                 await _context.SaveChangesAsync();
@@ -272,6 +263,38 @@ namespace StudentTrackingSystem.Pl.Controllers
             await _context.SaveChangesAsync();
 
             return RedirectToAction(nameof(TeacherAssignments));
+        }
+
+        [Authorize(Roles = "Teatcher,Admin,Student")]
+        public async Task<IActionResult> DownloadAssignment(int id)
+        {
+            var assignment = await _context.Assignments.FindAsync(id);
+            var path = _fileStorage.Resolve("assignments", assignment?.FileUrl);
+            if (path == null)
+                return NotFound();
+
+            return PhysicalFile(path, FileStorageService.ContentTypeFor(path), Path.GetFileName(path));
+        }
+
+        [Authorize(Roles = "Teatcher,Admin,Student")]
+        public async Task<IActionResult> DownloadSubmission(int id)
+        {
+            var submission = await _context.StudentAssignments
+                .FirstOrDefaultAsync(sa => sa.Id == id);
+
+            if (submission == null)
+                return NotFound();
+
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            var isStaff = User.IsInRole("Teatcher") || User.IsInRole("Admin");
+            if (!isStaff && submission.StudentId != userId)
+                return Forbid();
+
+            var path = _fileStorage.Resolve("submissions", submission.SubmittedFileUrl);
+            if (path == null)
+                return NotFound();
+
+            return PhysicalFile(path, FileStorageService.ContentTypeFor(path), Path.GetFileName(path));
         }
 
         [Authorize(Roles = "Teatcher,Admin")]

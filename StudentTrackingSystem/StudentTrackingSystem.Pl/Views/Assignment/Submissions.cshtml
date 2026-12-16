@@ -93,7 +93,7 @@
                                                     <td>
                                                         @if (!string.IsNullOrEmpty(submission.SubmittedFileUrl))
                                                         {
-                                                            <a href="~/submissions/@submission.SubmittedFileUrl" target="_blank" class="btn btn-outline-primary btn-sm rounded-pill">
+                                                            <a asp-action="DownloadSubmission" asp-route-id="@submission.Id" target="_blank" class="btn btn-outline-primary btn-sm rounded-pill">
                                                                 <i class="fas fa-download me-1"></i> Download
                                                             </a>
                                                         }
