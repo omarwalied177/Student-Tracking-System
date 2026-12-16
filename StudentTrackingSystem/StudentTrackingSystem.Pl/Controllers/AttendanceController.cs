@@ -11,6 +11,7 @@ using Microsoft.AspNetCore.Authorization;
 
 namespace StudentTrackingSystem.Pl.Controllers
 {
+    [Authorize(Roles = "Admin,Teatcher")]
     public class AttendanceController : Controller
     {
         private readonly IStudentRepository _studentRepo;

@@ -30,6 +30,7 @@ namespace StudentTrackingSystem.PL.Controllers
         }
 
         [HttpGet]
+        [Authorize(Roles = "Admin,Teatcher")]
         public async Task<IActionResult> Index()
         {
             // Get grades for the filter dropdown

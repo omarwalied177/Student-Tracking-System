@@ -8,7 +8,7 @@ using StudentTrackingSystem.Pl.Services;
 
 namespace StudentTrackingSystem.PL.Controllers
 {
-    [Authorize]
+    [Authorize(Roles = "Admin")]
     public class TeatcherController : Controller
     {
         private readonly IUnitOfWork _unitOfWork;
