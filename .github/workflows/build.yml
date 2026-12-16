@@ -1,0 +1,19 @@
+name: build
+
+on:
+  push:
+    branches: [ master ]
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Restore
+        run: dotnet restore StudentTrackingSystem/StudentTrackingSystem.sln
+      - name: Build
+        run: dotnet build StudentTrackingSystem/StudentTrackingSystem.sln --configuration Release --no-restore

@@ -1,0 +1,6 @@
+**/bin
+**/obj
+**/.vs
+**/app.db
+**/App_Data/uploads
+.git
