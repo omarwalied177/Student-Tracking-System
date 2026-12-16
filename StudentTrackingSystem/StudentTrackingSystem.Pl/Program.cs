@@ -1,5 +1,6 @@
 ﻿using StudentTrackingSystem.BLL.Interfaces;
 using StudentTrackingSystem.DAL.Data.Contexts;
+using StudentTrackingSystem.DAL.Data;
 using Microsoft.EntityFrameworkCore;
 using StudentTrackingSystem.BLL.Repositories;
 using StudentTrackingSystem.DAL.Models;
@@ -47,19 +48,36 @@ namespace StudentTrackingSystem
                 // Add Generic Repository for Attendance
                 builder.Services.AddScoped<IGenaricRepository<Attendance>, GenaricRepository<Attendance>>();
 
-                // The connection string is never committed. Set it with user-secrets or the
-                // ConnectionStrings__DefaultConnection environment variable (see appsettings.example.json).
+                // Two database providers:
+                //   Sqlite   - the demo profile. No server, no connection string, the file app.db is created on first run.
+                //   SqlServer - a real deployment. Set ConnectionStrings:DefaultConnection with user-secrets or the
+                //               ConnectionStrings__DefaultConnection environment variable (see appsettings.example.json).
                 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
+                var provider = builder.Configuration["Database:Provider"];
+                if (string.IsNullOrWhiteSpace(provider))
+                    provider = string.IsNullOrWhiteSpace(connectionString) ? "Sqlite" : "SqlServer";
+
+                var useSqlite = string.Equals(provider, "Sqlite", StringComparison.OrdinalIgnoreCase);
                 if (string.IsNullOrWhiteSpace(connectionString))
                 {
-                    throw new InvalidOperationException(
-                        "ConnectionStrings:DefaultConnection is not configured. Set it with " +
-                        "`dotnet user-secrets set \"ConnectionStrings:DefaultConnection\" \"<connection string>\"` " +
-                        "or the ConnectionStrings__DefaultConnection environment variable. See appsettings.example.json.");
+                    if (!useSqlite)
+                    {
+                        throw new InvalidOperationException(
+                            "ConnectionStrings:DefaultConnection is not configured. Set it with " +
+                            "`dotnet user-secrets set \"ConnectionStrings:DefaultConnection\" \"<connection string>\"` " +
+                            "or the ConnectionStrings__DefaultConnection environment variable. See appsettings.example.json.");
+                    }
+
+                    connectionString = "Data Source=app.db";
                 }
 
                 builder.Services.AddDbContext<AppDbContext>(options =>
-                    options.UseSqlServer(connectionString));
+                {
+                    if (useSqlite)
+                        options.UseSqlite(connectionString);
+                    else
+                        options.UseSqlServer(connectionString);
+                });
 
                 builder.Services.AddIdentity<AppUser, IdentityRole>(options =>
                 {
@@ -96,8 +114,20 @@ namespace StudentTrackingSystem
                 using (var scope = app.Services.CreateScope())
                 {
                     var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-                    dbContext.Database.Migrate();
+
+                    if (useSqlite)
+                        dbContext.Database.EnsureCreated();   // the SQL Server migrations do not apply to SQLite
+                    else
+                        dbContext.Database.Migrate();
+
                     dbContext.DataSeed();
+
+                    // Synthetic demo data, so a fresh clone has a school to look at. Turn it off with SeedDemo:Enabled=false.
+                    if (!string.Equals(builder.Configuration["SeedDemo:Enabled"], "false", StringComparison.OrdinalIgnoreCase))
+                    {
+                        var demoPassword = builder.Configuration["SeedDemo:Password"];
+                        DemoDataSeeder.Seed(dbContext, string.IsNullOrWhiteSpace(demoPassword) ? "Demo@12345" : demoPassword);
+                    }
                 }
 
                 // Configure the HTTP request pipeline.

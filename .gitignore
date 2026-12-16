@@ -403,3 +403,8 @@ FodyWeavers.xsd
 StudentTrackingSystem/StudentTrackingSystem.Pl/App_Data/uploads/*
 !StudentTrackingSystem/StudentTrackingSystem.Pl/App_Data/uploads/.gitkeep
 StudentTrackingSystem/StudentTrackingSystem.Pl/logs/
+
+# Local demo database
+StudentTrackingSystem/StudentTrackingSystem.Pl/app.db
+StudentTrackingSystem/StudentTrackingSystem.Pl/app.db-shm
+StudentTrackingSystem/StudentTrackingSystem.Pl/app.db-wal

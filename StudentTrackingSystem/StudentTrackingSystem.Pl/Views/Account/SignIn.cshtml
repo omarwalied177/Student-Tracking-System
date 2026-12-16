@@ -1,5 +1,6 @@
 ﻿@using StudentTrackingSystem.PL.DTOs
 @model SignInDTO
+@inject Microsoft.Extensions.Configuration.IConfiguration Config
 @{
     ViewData["Title"] = "SignIn";
     Layout = null;
@@ -107,6 +108,22 @@
                 <p>Don't have an account? <a asp-action="SignUp" class="auth-link">Sign up</a></p>
             </div>
         </form>
+
+        @{
+            var demoEnabled = !string.Equals(Config["SeedDemo:Enabled"], "false", System.StringComparison.OrdinalIgnoreCase);
+            var demoPassword = Config["SeedDemo:Password"];
+            if (string.IsNullOrWhiteSpace(demoPassword)) { demoPassword = "Demo@12345"; }
+        }
+        @if (demoEnabled)
+        {
+            <div class="auth-demo mt-3" style="border:1px solid #d9dee6;border-radius:12px;padding:12px 14px;background:#f8fafc;font-size:.85rem;">
+                <div style="font-weight:600;margin-bottom:6px;">Demo accounts (synthetic data)</div>
+                <div>Administrator: <code>admin@demo.school</code></div>
+                <div>Teacher: <code>sara.hassan@demo.school</code></div>
+                <div>Student: <code>student1@demo.school</code></div>
+                <div style="margin-top:6px;">Password for all three: <code>@demoPassword</code></div>
+            </div>
+        }
     </div>
 
     <script src="https://cdn.jsdelivr.net/particles.js/2.0.0/particles.min.js"></script>
