@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using StudentTrackingSystem.BLL.Interfaces;
 using StudentTrackingSystem.DAL.Models;
 using StudentTrackingSystem.PL.DTOs;
+using StudentTrackingSystem.Pl.Services;
 
 namespace StudentTrackingSystem.PL.Controllers
 {
@@ -12,11 +13,13 @@ namespace StudentTrackingSystem.PL.Controllers
     {
         private readonly IUnitOfWork _unitOfWork;
         private readonly IWebHostEnvironment _webHostEnvironment;
+        private readonly FileStorageService _fileStorage;
 
-        public TeatcherController(IUnitOfWork unitOfWork, IWebHostEnvironment webHostEnvironment)
+        public TeatcherController(IUnitOfWork unitOfWork, IWebHostEnvironment webHostEnvironment, FileStorageService fileStorage)
         {
             _unitOfWork = unitOfWork;
             _webHostEnvironment = webHostEnvironment;
+            _fileStorage = fileStorage;
         }
 
         public async Task<IActionResult> Index()
@@ -46,6 +49,9 @@ namespace StudentTrackingSystem.PL.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create(TeatcherDTO dto)
         {
+            if (dto.TeacherImage != null && _fileStorage.ValidateImage(dto.TeacherImage) is string createImageError)
+                ModelState.AddModelError(nameof(dto.TeacherImage), createImageError);
+
             if (!ModelState.IsValid)
             {
                 await LoadDropDowns();
@@ -112,6 +118,9 @@ namespace StudentTrackingSystem.PL.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Edit(int id, TeatcherDTO dto)
         {
+            if (dto.TeacherImage != null && _fileStorage.ValidateImage(dto.TeacherImage) is string editImageError)
+                ModelState.AddModelError(nameof(dto.TeacherImage), editImageError);
+
             if (!ModelState.IsValid)
             {
                 await LoadDropDowns(dto.SubjectId, dto.Gender);

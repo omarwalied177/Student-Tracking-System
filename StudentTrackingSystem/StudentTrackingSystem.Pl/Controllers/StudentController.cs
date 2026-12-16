@@ -11,6 +11,7 @@ using StudentTrackingSystem.DAL.Models;
 using Microsoft.EntityFrameworkCore;
 using StudentTrackingSystem.DAL.Data.Contexts;
 using Microsoft.AspNetCore.Mvc.Rendering;
+using StudentTrackingSystem.Pl.Services;
 
 namespace StudentTrackingSystem.PL.Controllers
 {
@@ -19,11 +20,13 @@ namespace StudentTrackingSystem.PL.Controllers
     {
         private readonly IUnitOfWork _unitOfWork;
         private readonly AppDbContext _Context;
+        private readonly FileStorageService _fileStorage;
 
-        public StudentController(IUnitOfWork unitOfWork, AppDbContext appContext)
+        public StudentController(IUnitOfWork unitOfWork, AppDbContext appContext, FileStorageService fileStorage)
         {
             _unitOfWork = unitOfWork;
             _Context = appContext;
+            _fileStorage = fileStorage;
         }
 
         [HttpGet]
@@ -76,14 +79,19 @@ namespace StudentTrackingSystem.PL.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create(StudentDTO studentDTO, IFormFile studentImage)
         {
+            if (studentImage != null && _fileStorage.ValidateImage(studentImage) is string createImageError)
+                ModelState.AddModelError(nameof(studentImage), createImageError);
+
             if (ModelState.IsValid)
             {
                 // Handle student image
                 string? imagePath = null;
                 if (studentImage != null && studentImage.Length > 0)
                 {
-                    var fileName = Path.GetFileName(studentImage.FileName);
-                    var filePath = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "images", fileName);
+                    var fileName = Guid.NewGuid().ToString("N") + Path.GetExtension(studentImage.FileName).ToLowerInvariant();
+                    var imagesFolder = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "images");
+                    Directory.CreateDirectory(imagesFolder);
+                    var filePath = Path.Combine(imagesFolder, fileName);
 
                     using (var stream = new FileStream(filePath, FileMode.Create))
                     {
@@ -217,6 +225,12 @@ namespace StudentTrackingSystem.PL.Controllers
             if (id != studentDTO.StudentId)
                 return NotFound();
 
+            if (studentImage != null && _fileStorage.ValidateImage(studentImage) is string editImageError)
+            {
+                ModelState.AddModelError(nameof(studentImage), editImageError);
+                return View(studentDTO);
+            }
+
             // We don't want to immediately reject the form if there are model validation issues
             // Instead, we'll check specific validation issues that matter
 
@@ -224,8 +238,10 @@ namespace StudentTrackingSystem.PL.Controllers
             string? imagePath = studentDTO.ImagePath;
             if (studentImage != null && studentImage.Length > 0)
             {
-                var fileName = Path.GetFileName(studentImage.FileName);
-                var filePath = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "images", fileName);
+                var fileName = Guid.NewGuid().ToString("N") + Path.GetExtension(studentImage.FileName).ToLowerInvariant();
+                var imagesFolder = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "images");
+                Directory.CreateDirectory(imagesFolder);
+                var filePath = Path.Combine(imagesFolder, fileName);
 
                 using (var stream = new FileStream(filePath, FileMode.Create))
                 {

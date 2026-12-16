@@ -17,6 +17,13 @@ namespace StudentTrackingSystem.Pl.Services
             ".png", ".jpg", ".jpeg"
         };
 
+        public const long MaxImageBytes = 5 * 1024 * 1024;
+
+        private static readonly HashSet<string> AllowedImageExtensions = new(StringComparer.OrdinalIgnoreCase)
+        {
+            ".png", ".jpg", ".jpeg", ".webp"
+        };
+
         private readonly string _root;
 
         public FileStorageService(IWebHostEnvironment environment, IConfiguration configuration)
@@ -44,6 +51,22 @@ namespace StudentTrackingSystem.Pl.Services
             if (string.IsNullOrEmpty(extension) || !AllowedExtensions.Contains(extension))
                 return "That file type is not allowed. Allowed types: "
                     + string.Join(", ", AllowedExtensions.OrderBy(e => e, StringComparer.OrdinalIgnoreCase)) + ".";
+
+            return null;
+        }
+
+        /// <summary>Same contract as <see cref="Validate"/> but for profile images.</summary>
+        public string? ValidateImage(IFormFile? file)
+        {
+            if (file == null || file.Length == 0)
+                return "Choose an image to upload.";
+
+            if (file.Length > MaxImageBytes)
+                return $"The image is larger than {MaxImageBytes / (1024 * 1024)} MB.";
+
+            var extension = Path.GetExtension(Path.GetFileName(file.FileName));
+            if (string.IsNullOrEmpty(extension) || !AllowedImageExtensions.Contains(extension))
+                return "That image type is not allowed. Allowed types: .png, .jpg, .jpeg, .webp.";
 
             return null;
         }
