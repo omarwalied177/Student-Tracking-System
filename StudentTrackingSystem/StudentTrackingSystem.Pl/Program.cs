@@ -46,9 +46,19 @@ namespace StudentTrackingSystem
                 // Add Generic Repository for Attendance
                 builder.Services.AddScoped<IGenaricRepository<Attendance>, GenaricRepository<Attendance>>();
 
-                // Ensure the 'UseSqlServer' method is available by adding the correct using directive
+                // The connection string is never committed. Set it with user-secrets or the
+                // ConnectionStrings__DefaultConnection environment variable (see appsettings.example.json).
+                var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
+                if (string.IsNullOrWhiteSpace(connectionString))
+                {
+                    throw new InvalidOperationException(
+                        "ConnectionStrings:DefaultConnection is not configured. Set it with " +
+                        "`dotnet user-secrets set \"ConnectionStrings:DefaultConnection\" \"<connection string>\"` " +
+                        "or the ConnectionStrings__DefaultConnection environment variable. See appsettings.example.json.");
+                }
+
                 builder.Services.AddDbContext<AppDbContext>(options =>
-                    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
+                    options.UseSqlServer(connectionString));
 
                 builder.Services.AddIdentity<AppUser, IdentityRole>(options =>
                 {
