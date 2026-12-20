@@ -2,9 +2,6 @@
 
 A school portal built with ASP.NET Core MVC and Entity Framework Core: students, parents, subjects, assignments with file submissions, grading, attendance and quizzes, behind role-based sign-in.
 
-<!-- demo-link -->
-<!-- screenshots -->
-
 ## What it does
 
 | Role | Can do |
@@ -21,7 +18,7 @@ Accounts, roles and passwords use ASP.NET Identity. Passwords are hashed by Iden
 - Entity Framework Core with SQL Server migrations, plus a SQLite profile for the demo
 - ASP.NET Identity for authentication and role authorization
 - Serilog for logging
-- xUnit-ready solution split into `Pl` (web), `BLL` (business logic and repositories), `DAL` (entities, DbContext, migrations)
+- Solution split into `Pl` (web), `BLL` (business logic and repositories) and `DAL` (entities, DbContext, migrations). There is no test project yet.
 
 ## Run it in one command
 
