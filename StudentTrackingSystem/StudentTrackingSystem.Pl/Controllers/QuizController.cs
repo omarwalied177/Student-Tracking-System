@@ -331,11 +331,21 @@ namespace StudentTrackingSystem.Pl.Controllers
                 return NotFound();
             }
 
-            submission.ObtainedMarks = marks;
-            submission.IsGraded = true;
-            await _context.SaveChangesAsync();
+            var quizId = submission.QuizId;
 
-            return RedirectToAction(nameof(Submissions), new { id = submission.QuizId });
+            try
+            {
+                await _rules.GradeQuizAsync(submissionId, marks,
+                    User.FindFirstValue(ClaimTypes.NameIdentifier), User.Identity?.Name, User.IsInRole("Admin"));
+                await _context.SaveChangesAsync();
+                TempData["SuccessMessage"] = "Mark saved.";
+            }
+            catch (DomainRuleException rule)
+            {
+                TempData["Error"] = rule.Message;
+            }
+
+            return RedirectToAction(nameof(Submissions), new { id = quizId });
         }
 
         [Authorize(Roles = "Student,Teatcher,Admin")]

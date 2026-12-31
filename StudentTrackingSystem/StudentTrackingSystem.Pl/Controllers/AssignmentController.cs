@@ -246,7 +246,7 @@ namespace StudentTrackingSystem.Pl.Controllers
             try
             {
                 await _rules.GradeAsync(model.StudentAssignmentId, model.ObtainedMarks,
-                    User.FindFirstValue(ClaimTypes.NameIdentifier), User.Identity?.Name);
+                    User.FindFirstValue(ClaimTypes.NameIdentifier), User.Identity?.Name, User.IsInRole("Admin"));
                 await _context.SaveChangesAsync();
                 TempData["SuccessMessage"] = "Mark saved.";
             }

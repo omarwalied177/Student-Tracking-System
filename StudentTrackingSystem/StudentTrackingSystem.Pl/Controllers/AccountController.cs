@@ -352,6 +352,7 @@ namespace StudentTrackingSystem.PL.Controllers
         public IActionResult SignIn() => View();
 
         [HttpPost]
+        [Microsoft.AspNetCore.RateLimiting.EnableRateLimiting("signin")]
         public async Task<IActionResult> SignIn(SignInDTO model)
         {
             if (ModelState.IsValid)

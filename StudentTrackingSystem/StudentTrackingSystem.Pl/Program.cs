@@ -33,7 +33,10 @@ namespace StudentTrackingSystem
                 builder.Host.UseSerilog();
 
                 // Add services to the container.
-                builder.Services.AddControllersWithViews();
+                // Every POST carries an antiforgery token. The MVC form tag helper writes it into the
+                // forms already; this filter makes a missing or stale token a 400 instead of a silent pass.
+                builder.Services.AddControllersWithViews(options =>
+                    options.Filters.Add(new Microsoft.AspNetCore.Mvc.AutoValidateAntiforgeryTokenAttribute()));
 
                 // Behind a container host the TLS connection ends at the proxy, so trust its forwarded headers
                 // before the HTTPS redirect looks at the request.
@@ -122,6 +125,38 @@ namespace StudentTrackingSystem
                     options.AccessDeniedPath = "/Account/AccessDenied";
                     options.ExpireTimeSpan = TimeSpan.FromDays(1);
                     options.SlidingExpiration = true;
+                    // The sign-in cookie is httpOnly, never sent cross-site, and only over TLS in
+                    // production. Development stays on SameAsRequest so a plain-http local run works.
+                    options.Cookie.HttpOnly = true;
+                    options.Cookie.SameSite = SameSiteMode.Lax;
+                    options.Cookie.SecurePolicy = builder.Environment.IsDevelopment()
+                        ? CookieSecurePolicy.SameAsRequest
+                        : CookieSecurePolicy.Always;
+                });
+
+                builder.Services.AddAntiforgery(options =>
+                {
+                    options.Cookie.HttpOnly = true;
+                    options.Cookie.SameSite = SameSiteMode.Strict;
+                    options.Cookie.SecurePolicy = builder.Environment.IsDevelopment()
+                        ? CookieSecurePolicy.SameAsRequest
+                        : CookieSecurePolicy.Always;
+                });
+
+                // Ten sign-in attempts a minute per address on top of the Identity lockout, so one
+                // address cannot sit there guessing passwords.
+                builder.Services.AddRateLimiter(options =>
+                {
+                    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+                    options.AddPolicy("signin", context =>
+                        System.Threading.RateLimiting.RateLimitPartition.GetFixedWindowLimiter(
+                            context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                            _ => new System.Threading.RateLimiting.FixedWindowRateLimiterOptions
+                            {
+                                PermitLimit = 10,
+                                Window = TimeSpan.FromMinutes(1),
+                                QueueLimit = 0
+                            }));
                 });
 
                 //builder.Services.AddAutoMapper(typeof(StudentMapper));
@@ -181,6 +216,7 @@ namespace StudentTrackingSystem
                 app.UseStaticFiles();
 
                 app.UseRouting();
+                app.UseRateLimiter();
                 app.UseAuthentication();
                 app.UseAuthorization();
 

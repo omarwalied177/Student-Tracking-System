@@ -121,12 +121,17 @@ namespace StudentTrackingSystem.BLL.Domain
         // ---------- grading ----------
 
         /// <summary>Marks sit between zero and the assignment total, and only handed-in work can be marked.</summary>
-        public async Task GradeAsync(int studentAssignmentId, int marks, string? actorId, string? actorEmail)
+        public async Task GradeAsync(int studentAssignmentId, int marks, string? actorId, string? actorEmail, bool isAdmin = false)
         {
             var submission = await _db.StudentAssignments
                 .Include(s => s.Assignment)
                 .FirstOrDefaultAsync(s => s.Id == studentAssignmentId)
                 ?? throw new DomainRuleException("That submission does not exist.");
+
+            // A teacher marks work on their own assignments. Without this, any teacher could post any
+            // submission id and change another teacher's marks.
+            if (!isAdmin && !string.Equals(submission.Assignment?.TeacherId, actorId, StringComparison.Ordinal))
+                throw new DomainRuleException("That submission belongs to another teacher's assignment.");
 
             if (!submission.IsSubmitted)
                 throw new DomainRuleException("That work has not been handed in, so there is nothing to mark.");
@@ -146,8 +151,38 @@ namespace StudentTrackingSystem.BLL.Domain
                 actorId, actorEmail);
         }
 
-        // ---------- attendance ----------
+        /// <summary>A teacher marks the quizzes they set; marks stay inside the quiz total.</summary>
+        public async Task<StudentQuizSubmission> GradeQuizAsync(int submissionId, int marks, string? actorId, string? actorEmail, bool isAdmin = false)
+        {
+            var submission = await _db.StudentQuizSubmissions
+                .Include(s => s.Quiz)
+                .FirstOrDefaultAsync(s => s.Id == submissionId)
+                ?? throw new DomainRuleException("That submission does not exist.");
 
+            if (!isAdmin && !string.Equals(submission.Quiz?.TeacherId, actorId, StringComparison.Ordinal))
+                throw new DomainRuleException("That submission belongs to another teacher's quiz.");
+
+            if (!submission.IsSubmitted)
+                throw new DomainRuleException("That quiz has not been handed in, so there is nothing to mark.");
+
+            var total = submission.Quiz?.TotalMarks ?? 0;
+            if (marks < 0 || marks > total)
+                throw new DomainRuleException($"Marks must be between 0 and {total} for this quiz; {marks} is outside that range.");
+
+            var previous = submission.ObtainedMarks;
+            submission.ObtainedMarks = marks;
+            submission.IsGraded = true;
+
+            _audit.Record("grade.recorded", "StudentQuizSubmission", submissionId,
+                previous == null
+                    ? $"{marks}/{total} for {submission.Quiz?.Name}."
+                    : $"changed from {previous}/{total} to {marks}/{total} for {submission.Quiz?.Name}.",
+                actorId, actorEmail);
+
+            return submission;
+        }
+
+        // ---------- attendance ----------
         /// <summary>
         /// One record per student per day. A second save for the same day corrects the first rather than
         /// duplicating it, and both the first record and the correction stay in the audit trail.

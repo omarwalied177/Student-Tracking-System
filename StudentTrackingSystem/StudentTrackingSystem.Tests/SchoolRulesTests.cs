@@ -75,7 +75,8 @@ public sealed class SchoolRulesTests : IDisposable
             Subject = _math,
             DueDate = DateTime.Today.AddDays(-2),
             TotalMarks = 20,
-            CreatedAt = DateTime.Today.AddDays(-9)
+            CreatedAt = DateTime.Today.AddDays(-9),
+            TeacherId = "teacher-1"
         };
         _db.Assignments.Add(_assignment);
 
@@ -190,8 +191,80 @@ public sealed class SchoolRulesTests : IDisposable
         Assert.Contains("changed from 14/20 to 17/20", entries[1].Details);
     }
 
-    // ---------- attendance ----------
+    // ---------- who may mark ----------
 
+    [Fact]
+    public async Task A_teacher_cannot_mark_another_teachers_assignment()
+    {
+        _submission.IsSubmitted = true;
+        await _db.SaveChangesAsync();
+
+        var error = await Assert.ThrowsAsync<DomainRuleException>(
+            () => _rules.GradeAsync(_submission.Id, 18, "teacher-2", "other.teacher@demo.school"));
+
+        Assert.Contains("another teacher's assignment", error.Message);
+        Assert.Null(_submission.ObtainedMarks);
+        Assert.False(_submission.IsGraded);
+    }
+
+    [Fact]
+    public async Task An_admin_may_mark_any_teachers_assignment()
+    {
+        _submission.IsSubmitted = true;
+        await _db.SaveChangesAsync();
+
+        await _rules.GradeAsync(_submission.Id, 18, "admin-1", "admin@demo.school", isAdmin: true);
+        await _db.SaveChangesAsync();
+
+        Assert.Equal(18, _submission.ObtainedMarks);
+        Assert.True(_submission.IsGraded);
+    }
+
+    [Fact]
+    public async Task A_teacher_cannot_mark_another_teachers_quiz()
+    {
+        var quiz = MakeQuiz(false, DateTime.Now.AddDays(-1), DateTime.Now.AddHours(2));
+        var submission = new StudentQuizSubmission
+        {
+            QuizId = quiz.Id,
+            StudentId = "user-1",
+            StudentName = "Test Student",
+            SubmissionTime = DateTime.Now,
+            IsSubmitted = true
+        };
+        _db.StudentQuizSubmissions.Add(submission);
+        await _db.SaveChangesAsync();
+
+        var error = await Assert.ThrowsAsync<DomainRuleException>(
+            () => _rules.GradeQuizAsync(submission.Id, 8, "teacher-2", "other.teacher@demo.school"));
+
+        Assert.Contains("another teacher's quiz", error.Message);
+        Assert.Null(submission.ObtainedMarks);
+    }
+
+    [Fact]
+    public async Task The_teacher_who_set_the_quiz_can_mark_it()
+    {
+        var quiz = MakeQuiz(false, DateTime.Now.AddDays(-1), DateTime.Now.AddHours(2));
+        var submission = new StudentQuizSubmission
+        {
+            QuizId = quiz.Id,
+            StudentId = "user-1",
+            StudentName = "Test Student",
+            SubmissionTime = DateTime.Now,
+            IsSubmitted = true
+        };
+        _db.StudentQuizSubmissions.Add(submission);
+        await _db.SaveChangesAsync();
+
+        await _rules.GradeQuizAsync(submission.Id, 8, "teacher-1", "teacher@demo.school");
+        await _db.SaveChangesAsync();
+
+        Assert.Equal(8, submission.ObtainedMarks);
+        Assert.Contains(_db.AuditEntries, a => a.Action == "grade.recorded" && a.Details.Contains("8/10"));
+    }
+
+    // ---------- attendance ----------
     [Fact]
     public async Task Attendance_for_a_future_day_is_refused()
     {
