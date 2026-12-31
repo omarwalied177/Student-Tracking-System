@@ -419,6 +419,10 @@ namespace StudentTrackingSystem.Pl.Controllers
                 return NotFound();
             }
 
+            // A student only opens a quiz set for their own grade, whatever id they type.
+            if (!await StudentMayTakeAsync(quiz))
+                return Forbid();
+
             // Check if student has already submitted this quiz
             var existingSubmission = await _context.StudentQuizSubmissions
                 .AnyAsync(s => s.QuizId == id && s.StudentId == studentId && s.IsSubmitted);
@@ -457,6 +461,21 @@ namespace StudentTrackingSystem.Pl.Controllers
         {
             var studentId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? string.Empty;
 
+            var quiz = await _context.Quizzes.FirstOrDefaultAsync(q => q.Id == quizId);
+            if (quiz == null)
+                return NotFound();
+
+            if (!await StudentMayTakeAsync(quiz))
+                return Forbid();
+
+            // The name on the paper comes from the school's record, not from the form.
+            var studentNameFromRecord = await _context.Students
+                .Where(s => s.EmailAddress == User.Identity!.Name)
+                .Select(s => s.FullName)
+                .FirstOrDefaultAsync();
+            if (!string.IsNullOrWhiteSpace(studentNameFromRecord))
+                studentName = studentNameFromRecord;
+
             var selected = answers
                 .GroupBy(a => a.QuestionId)
                 .ToDictionary(g => g.Key, g => g.First().SelectedOption);
@@ -480,6 +499,25 @@ namespace StudentTrackingSystem.Pl.Controllers
             }
 
             return RedirectToAction(nameof(StudentQuizzes));
+        }
+
+        /// <summary>Staff may open any quiz; a student only one set for their own grade.</summary>
+        private async Task<bool> StudentMayTakeAsync(Quiz quiz)
+        {
+            if (!User.IsInRole("Student"))
+                return true;
+
+            var email = User.Identity?.Name;
+            var student = await _context.Students.FirstOrDefaultAsync(s => s.EmailAddress == email);
+            if (student == null)
+                return false;
+
+            var gradeName = await _context.Grades
+                .Where(g => g.Id == quiz.GradeId)
+                .Select(g => g.Name)
+                .FirstOrDefaultAsync();
+
+            return string.Equals(student.Grade, gradeName, StringComparison.OrdinalIgnoreCase);
         }
     }
 } 

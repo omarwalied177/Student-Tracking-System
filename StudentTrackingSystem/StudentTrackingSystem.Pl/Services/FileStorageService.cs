@@ -52,7 +52,7 @@ namespace StudentTrackingSystem.Pl.Services
                 return "That file type is not allowed. Allowed types: "
                     + string.Join(", ", AllowedExtensions.OrderBy(e => e, StringComparer.OrdinalIgnoreCase)) + ".";
 
-            return null;
+            return SignatureProblem(extension, ReadHead(file));
         }
 
         /// <summary>Same contract as <see cref="Validate"/> but for profile images.</summary>
@@ -68,7 +68,31 @@ namespace StudentTrackingSystem.Pl.Services
             if (string.IsNullOrEmpty(extension) || !AllowedImageExtensions.Contains(extension))
                 return "That image type is not allowed. Allowed types: .png, .jpg, .jpeg, .webp.";
 
-            return null;
+            return SignatureProblem(extension, ReadHead(file));
+        }
+
+        private static string? SignatureProblem(string extension, byte[] head) =>
+            StudentTrackingSystem.BLL.Domain.UploadSignatures.Problem(extension, head);
+
+        /// <summary>The first bytes of the upload, enough for every signature above.</summary>
+        private static byte[] ReadHead(IFormFile file, int count = 512)
+        {
+            var wanted = (int)Math.Min(Math.Min(file.Length, count), int.MaxValue);
+            if (wanted <= 0)
+                return Array.Empty<byte>();
+
+            using var stream = file.OpenReadStream();
+            var buffer = new byte[wanted];
+            var read = 0;
+            while (read < buffer.Length)
+            {
+                var chunk = stream.Read(buffer, read, buffer.Length - read);
+                if (chunk <= 0)
+                    break;
+                read += chunk;
+            }
+
+            return read == buffer.Length ? buffer : buffer[..read];
         }
 
         /// <summary>Validates and stores the file, returning the stored name.</summary>

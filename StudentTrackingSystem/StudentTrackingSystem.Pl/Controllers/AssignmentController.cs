@@ -261,12 +261,27 @@ namespace StudentTrackingSystem.Pl.Controllers
         [Authorize(Roles = "Teatcher,Admin,Student")]
         public async Task<IActionResult> DownloadAssignment(int id)
         {
-            var assignment = await _context.Assignments.FindAsync(id);
+            var assignment = await _context.Assignments
+                .Include(a => a.Grade)
+                .FirstOrDefaultAsync(a => a.Id == id);
             var path = _fileStorage.Resolve("assignments", assignment?.FileUrl);
             if (path == null)
                 return NotFound();
 
+            // A student only downloads work set for their own grade.
+            if (User.IsInRole("Student") && !await StudentIsInGradeAsync(assignment!.Grade?.Name))
+                return Forbid();
+
+            Response.Headers.ContentDisposition = $"attachment; filename=\"{Path.GetFileName(path)}\"";
             return PhysicalFile(path, FileStorageService.ContentTypeFor(path), Path.GetFileName(path));
+        }
+
+        /// <summary>The signed-in student's own grade, compared with the grade the material is for.</summary>
+        private async Task<bool> StudentIsInGradeAsync(string? gradeName)
+        {
+            var email = User.Identity?.Name;
+            var student = await _context.Students.FirstOrDefaultAsync(s => s.EmailAddress == email);
+            return student != null && string.Equals(student.Grade, gradeName, StringComparison.OrdinalIgnoreCase);
         }
 
         [Authorize(Roles = "Teatcher,Admin,Student")]
@@ -287,6 +302,7 @@ namespace StudentTrackingSystem.Pl.Controllers
             if (path == null)
                 return NotFound();
 
+            Response.Headers.ContentDisposition = $"attachment; filename=\"{Path.GetFileName(path)}\"";
             return PhysicalFile(path, FileStorageService.ContentTypeFor(path), Path.GetFileName(path));
         }
 

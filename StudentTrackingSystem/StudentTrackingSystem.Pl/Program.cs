@@ -118,6 +118,13 @@ namespace StudentTrackingSystem
                 .AddEntityFrameworkStores<AppDbContext>()
                 .AddDefaultTokenProviders();
 
+                builder.Services.AddHsts(options =>
+                {
+                    options.MaxAge = TimeSpan.FromDays(365);
+                    options.IncludeSubDomains = false;
+                    options.Preload = false;
+                });
+
                 builder.Services.ConfigureApplicationCookie(options =>
                 {
                     options.LoginPath = "/Account/SignIn";
@@ -132,6 +139,11 @@ namespace StudentTrackingSystem
                     options.Cookie.SecurePolicy = builder.Environment.IsDevelopment()
                         ? CookieSecurePolicy.SameAsRequest
                         : CookieSecurePolicy.Always;
+
+                    // The __Host- prefix makes the browser refuse a cookie set over http or with a Domain
+                    // attribute, which is the shape a cookie-injection attack needs.
+                    if (!builder.Environment.IsDevelopment())
+                        options.Cookie.Name = "__Host-StudentTracking.Auth";
                 });
 
                 builder.Services.AddAntiforgery(options =>
@@ -157,6 +169,26 @@ namespace StudentTrackingSystem
                                 Window = TimeSpan.FromMinutes(1),
                                 QueueLimit = 0
                             }));
+
+                    // Every write, not only sign-in: sixty a minute per address, reads left alone.
+                    options.GlobalLimiter = System.Threading.RateLimiting.PartitionedRateLimiter.Create<HttpContext, string>(context =>
+                    {
+                        var method = context.Request.Method;
+                        var isWrite = HttpMethods.IsPost(method) || HttpMethods.IsPut(method)
+                            || HttpMethods.IsPatch(method) || HttpMethods.IsDelete(method);
+
+                        if (!isWrite)
+                            return System.Threading.RateLimiting.RateLimitPartition.GetNoLimiter("read");
+
+                        return System.Threading.RateLimiting.RateLimitPartition.GetFixedWindowLimiter(
+                            context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                            _ => new System.Threading.RateLimiting.FixedWindowRateLimiterOptions
+                            {
+                                PermitLimit = 60,
+                                Window = TimeSpan.FromMinutes(1),
+                                QueueLimit = 0
+                            });
+                    });
                 });
 
                 //builder.Services.AddAutoMapper(typeof(StudentMapper));
