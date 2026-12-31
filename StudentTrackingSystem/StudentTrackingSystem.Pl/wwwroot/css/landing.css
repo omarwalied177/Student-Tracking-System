@@ -194,6 +194,59 @@ a { color: inherit; text-decoration: none; }
     color: var(--ink-soft);
 }
 
+/* one-click demo entry */
+.try-as {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-top: 20px;
+    padding: 12px 14px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: var(--shadow);
+    width: fit-content;
+}
+
+.try-label {
+    font-size: .78rem;
+    font-weight: 600;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+    margin-right: 2px;
+}
+
+.try-as form { margin: 0; }
+
+.chip {
+    font: inherit;
+    font-size: .88rem;
+    font-weight: 600;
+    padding: 7px 14px;
+    border-radius: 999px;
+    border: 1px solid #cfd6e6;
+    background: var(--brand-wash);
+    color: var(--brand-dark);
+    cursor: pointer;
+    transition: background .12s ease, transform .12s ease;
+}
+
+.chip:hover { background: #dfe5ff; transform: translateY(-1px); }
+
+.try-hint {
+    font-size: .78rem;
+    color: var(--ink-soft);
+    margin-left: 4px;
+}
+
+@media (max-width: 720px) {
+    .try-as { width: 100%; }
+    .try-hint { display: none; }
+    .chip { width: auto; }
+}
+
 /* hero panel: a small live "school at a glance" card */
 
 .hero-panel {
@@ -423,10 +476,12 @@ section.block {
 
 .split {
     display: grid;
-    grid-template-columns: 1.35fr .65fr;
+    grid-template-columns: 1.45fr .55fr;
     gap: 18px;
     align-items: start;
 }
+
+.table-scroll { overflow-x: auto; }
 
 .card {
     background: #fff;
@@ -575,7 +630,9 @@ td.muted { color: var(--ink-soft); }
 
 @media (max-width: 720px) {
     .site-nav { display: none; }
-    .head-cta { margin-left: auto; }
+    .site-head .wrap { height: auto; padding-top: 10px; padding-bottom: 10px; gap: 10px; }
+    .brand { font-size: .95rem; }
+    .head-cta { margin-left: auto; padding: 8px 12px; font-size: .82rem; }
     section.block { padding: 48px 0; }
     .roles, .features { grid-template-columns: 1fr; }
     .stats .wrap { grid-template-columns: repeat(2, 1fr); }
@@ -598,3 +655,36 @@ td.muted { color: var(--ink-soft); }
         letter-spacing: .05em; flex: none;
     }
 }
+
+@media (max-width: 430px) {
+    .wrap { padding: 0 14px; }
+    .brand { font-size: .88rem; gap: 8px; }
+    .brand-mark { width: 28px; height: 28px; }
+    .head-cta { padding: 7px 10px; font-size: .78rem; }
+}
+
+
+/* the open-assignment list on the front page: full titles, numbers that never wrap */
+.assignments { padding: 6px 20px 14px; }
+.assignments li {
+    align-items: center;
+    gap: 16px;
+    min-height: 64px;
+    padding: 12px 0;
+}
+.assignments .what { min-width: 0; }
+.assignments .what strong {
+    display: block;
+    font-size: .93rem;
+    font-weight: 600;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+}
+.assignments .what small { margin-top: 3px; }
+.assignments .handed {
+    flex: none;
+    text-align: right;
+    white-space: nowrap;
+}
+.assignments .handed strong { display: block; font-size: .95rem; }
+.assignments li.empty { color: var(--ink-soft); font-size: .9rem; }

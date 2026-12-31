@@ -65,6 +65,26 @@
             <p class="hero-note">
                 The demo school is synthetic: invented names, marks and attendance. No real pupil data is here.
             </p>
+
+            @if (Model.DemoEnabled)
+            {
+                <div class="try-as">
+                    <span class="try-label">Try it as</span>
+                    <form asp-controller="Portal" asp-action="EnterDemo" method="post">
+                        <input type="hidden" name="role" value="admin" />
+                        <button type="submit" class="chip">Administrator</button>
+                    </form>
+                    <form asp-controller="Portal" asp-action="EnterDemo" method="post">
+                        <input type="hidden" name="role" value="teacher" />
+                        <button type="submit" class="chip">Teacher</button>
+                    </form>
+                    <form asp-controller="Portal" asp-action="EnterDemo" method="post">
+                        <input type="hidden" name="role" value="student" />
+                        <button type="submit" class="chip">Student</button>
+                    </form>
+                    <span class="try-hint">one click, no password</span>
+                </div>
+            }
         </div>
 
         <aside class="hero-panel">
@@ -230,29 +250,25 @@
                     <h3>Assignments still open</h3>
                     <a asp-controller="Portal" asp-action="School">See all @stats.Assignments <i class="bi bi-arrow-right-short"></i></a>
                 </div>
-                <div class="table-scroll">
-                    <table class="stack">
-                        <thead>
-                            <tr><th>Assignment</th><th>Subject</th><th>Grade</th><th>Due</th><th>Handed in</th></tr>
-                        </thead>
-                        <tbody>
-                        @foreach (var a in Model.Upcoming)
-                        {
-                            <tr>
-                                <td data-label="Assignment">@a.Title</td>
-                                <td data-label="Subject" class="muted">@a.Subject</td>
-                                <td data-label="Grade" class="muted">@a.Grade</td>
-                                <td data-label="Due" class="muted">@a.DueDate.ToString("d MMM")</td>
-                                <td data-label="Handed in">@a.Submitted of @a.Expected</td>
-                            </tr>
-                        }
-                        @if (!Model.Upcoming.Any())
-                        {
-                            <tr><td colspan="5" class="muted">No assignment is open right now.</td></tr>
-                        }
-                        </tbody>
-                    </table>
-                </div>
+                <ul class="list-plain assignments">
+                    @foreach (var a in Model.Upcoming)
+                    {
+                        <li>
+                            <div class="what">
+                                <strong>@a.Title</strong>
+                                <small>@a.Subject &middot; due @a.DueDate.ToString("d MMM")</small>
+                            </div>
+                            <div class="handed">
+                                <strong>@a.Submitted/@a.Expected</strong>
+                                <small>handed in</small>
+                            </div>
+                        </li>
+                    }
+                    @if (!Model.Upcoming.Any())
+                    {
+                        <li class="empty">No assignment is open right now. A teacher can set one from the dashboard.</li>
+                    }
+                </ul>
             </div>
 
             <div class="card">

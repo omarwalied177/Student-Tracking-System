@@ -43,8 +43,8 @@
         .bar > i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #2f4bdb, #6f86ff); }
         .bar-label { display: flex; justify-content: space-between; font-size: .78rem; color: var(--ink-soft); margin-bottom: 6px; }
 
-        .day-chart { display: flex; align-items: flex-end; gap: 6px; height: 150px; padding: 18px 20px 0; }
-        .day-chart > div { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 5px; height: 100%; }
+        .day-chart { display: flex; align-items: flex-end; gap: 6px; height: 150px; padding: 18px 20px 0; overflow-x: auto; }
+        .day-chart > div { flex: 1; min-width: 26px; display: flex; flex-direction: column; align-items: center; gap: 5px; height: 100%; }
         .day-chart .slot { flex: 1; width: 100%; display: flex; align-items: flex-end; }
         .day-chart .slot > i { display: block; width: 100%; border-radius: 5px 5px 2px 2px; background: linear-gradient(180deg, #6f86ff, #2f4bdb); }
         .day-chart .rate { font-size: .66rem; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
@@ -79,7 +79,8 @@
         }
         @@media (max-width: 720px) {
             .grade-grid { grid-template-columns: 1fr; }
-            .day-chart { height: 110px; padding-left: 12px; padding-right: 12px; }
+            .day-chart { height: 120px; padding-left: 12px; padding-right: 12px; }
+            .day-chart > div { min-width: 30px; }
         }
     </style>
 </head>
