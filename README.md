@@ -58,7 +58,7 @@ Open the URL that `dotnet run` prints and sign in with one of the demo accounts 
 | Teacher | `sara.hassan@demo.school` | `Demo@12345` |
 | Student | `student1@demo.school` | `Demo@12345` |
 
-All of it is invented: three grades, four subjects, four teachers, twenty students with parents, six assignments, submissions with marks, and twelve school days of attendance. Set `SeedDemo:Enabled` to `false` to start with an empty database instead.
+All of it is invented: four grades, eight subjects and teachers, thirty-two students with parents, ten assignments, submissions with marks, three quizzes and twenty school days of attendance. Photographs are a single neutral placeholder: no real person's picture ships with the demo. Set `SeedDemo:Enabled` to `false` to start with an empty database instead.
 
 ## Use SQL Server instead
 
