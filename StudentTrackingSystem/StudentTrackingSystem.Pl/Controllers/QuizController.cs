@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
+using StudentTrackingSystem.BLL.Domain;
 using StudentTrackingSystem.DAL.Data.Contexts;
 using StudentTrackingSystem.DAL.Models;
 using StudentTrackingSystem.Pl.DTOs;
@@ -13,10 +14,12 @@ namespace StudentTrackingSystem.Pl.Controllers
     public class QuizController : Controller
     {
         private readonly AppDbContext _context;
+        private readonly SchoolRules _rules;
 
-        public QuizController(AppDbContext context)
+        public QuizController(AppDbContext context, SchoolRules rules)
         {
             _context = context;
+            _rules = rules;
         }
 
         [Authorize(Roles = "Student")]
@@ -442,37 +445,30 @@ namespace StudentTrackingSystem.Pl.Controllers
         [Authorize(Roles = "Student")]
         public async Task<IActionResult> SubmitQuiz(int quizId, string studentName, List<StudentQuizAnswerDTO> answers)
         {
-            var studentId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-            var now = DateTime.Now;
+            var studentId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? string.Empty;
 
-            var quiz = await _context.Quizzes
-                .FirstOrDefaultAsync(q => q.Id == quizId && q.IsActive && q.StartTime <= now && q.EndTime >= now);
+            var selected = answers
+                .GroupBy(a => a.QuestionId)
+                .ToDictionary(g => g.Key, g => g.First().SelectedOption);
+            var essays = answers
+                .GroupBy(a => a.QuestionId)
+                .ToDictionary(g => g.Key, g => g.First().EssayAnswer);
 
-            if (quiz == null)
+            try
             {
-                return NotFound();
+                var submission = await _rules.SubmitQuizAsync(quizId, studentId, studentName, selected, essays,
+                    studentId, User.Identity?.Name);
+                await _context.SaveChangesAsync();
+
+                TempData["Success"] = submission.IsGraded
+                    ? $"Quiz submitted and scored: {submission.ObtainedMarks} out of the quiz total."
+                    : "Quiz submitted. The essay answers are waiting for a teacher.";
+            }
+            catch (DomainRuleException rule)
+            {
+                TempData["Error"] = rule.Message;
             }
 
-            // Create submission
-            var submission = new StudentQuizSubmission
-            {
-                QuizId = quizId,
-                StudentId = studentId ?? string.Empty,
-                StudentName = studentName,
-                SubmissionTime = now,
-                IsSubmitted = true,
-                Answers = answers.Select(a => new StudentQuizAnswer
-                {
-                    QuestionId = a.QuestionId,
-                    SelectedOption = a.SelectedOption,
-                    EssayAnswer = a.EssayAnswer
-                }).ToList()
-            };
-
-            _context.StudentQuizSubmissions.Add(submission);
-            await _context.SaveChangesAsync();
-
-            TempData["Success"] = "تم تسليم الكويز بنجاح";
             return RedirectToAction(nameof(StudentQuizzes));
         }
     }

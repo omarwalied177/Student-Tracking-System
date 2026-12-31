@@ -38,6 +38,9 @@ namespace StudentTrackingSystem.DAL.Data.Contexts
         public DbSet<StudentQuizSubmission> StudentQuizSubmissions { get; set; }
         public DbSet<StudentQuizAnswer> StudentQuizAnswers { get; set; }
 
+        public DbSet<Enrollment> Enrollments { get; set; }
+        public DbSet<AuditEntry> AuditEntries { get; set; }
+
         private readonly IConfiguration _configuration;
 
         public AppDbContext(DbContextOptions<AppDbContext> options, IConfiguration configuration) : base(options)
@@ -129,6 +132,31 @@ namespace StudentTrackingSystem.DAL.Data.Contexts
                 .WithMany(s => s.Answers)
                 .HasForeignKey(a => a.SubmissionId)
                 .OnDelete(DeleteBehavior.NoAction);
+
+            // The rules the database itself enforces: one enrolment per student per subject,
+            // and one attendance record per student per day.
+            modelBuilder.Entity<Enrollment>()
+                .HasIndex(e => new { e.StudentId, e.SubjectId })
+                .IsUnique();
+
+            modelBuilder.Entity<Enrollment>()
+                .HasOne(e => e.Student)
+                .WithMany()
+                .HasForeignKey(e => e.StudentId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<Enrollment>()
+                .HasOne(e => e.Subject)
+                .WithMany()
+                .HasForeignKey(e => e.SubjectId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<Attendance>()
+                .HasIndex(a => new { a.StudentId, a.Date })
+                .IsUnique();
+
+            modelBuilder.Entity<AuditEntry>()
+                .HasIndex(a => a.At);
         }
 
         public void DataSeed()

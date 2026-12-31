@@ -1,0 +1,362 @@
+@model StudentTrackingSystem.Pl.ViewModels.SchoolTourViewModel
+@{
+    Layout = null;
+    var stats = Model.Stats;
+    var open = Model.Assignments.Where(a => a.IsOpen).ToList();
+    var closed = Model.Assignments.Where(a => !a.IsOpen).ToList();
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>The demo school - Student Tracking System</title>
+    <meta name="description" content="A read-only tour of the demo school inside the Student Tracking System: grades, subjects, teachers, assignments and attendance." />
+    <link rel="icon" href="~/favicon.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+    <link rel="stylesheet" href="~/css/landing.css" asp-append-version="true" />
+    <style>
+        .tour-head {
+            background: radial-gradient(800px 380px at 90% -20%, #dfe5ff 0%, rgba(223, 229, 255, 0) 70%), var(--paper);
+            border-bottom: 1px solid var(--line);
+            padding: 46px 0 40px;
+        }
+        .tour-head h1 { margin: 14px 0 10px; font-size: clamp(1.9rem, 3.6vw, 2.7rem); letter-spacing: -.03em; }
+        .tour-head p { margin: 0; color: var(--ink-soft); max-width: 62ch; }
+        .tour-meta { margin-top: 18px; font-size: .84rem; color: var(--ink-soft); display: flex; gap: 18px; flex-wrap: wrap; }
+
+        .grade-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+        .grade-card {
+            border: 1px solid var(--line); border-radius: var(--radius); background: #fff;
+            padding: 20px; box-shadow: var(--shadow);
+        }
+        .grade-card h3 { margin: 0 0 2px; font-size: 1.05rem; }
+        .grade-card .sub { color: var(--ink-soft); font-size: .84rem; margin-bottom: 14px; }
+        .grade-figs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 16px; }
+        .grade-figs div { text-align: center; }
+        .grade-figs b { display: block; font-size: 1.2rem; }
+        .grade-figs span { font-size: .72rem; color: var(--ink-soft); text-transform: uppercase; letter-spacing: .04em; }
+        .bar { height: 7px; border-radius: 999px; background: #eef0f4; overflow: hidden; }
+        .bar > i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #2f4bdb, #6f86ff); }
+        .bar-label { display: flex; justify-content: space-between; font-size: .78rem; color: var(--ink-soft); margin-bottom: 6px; }
+
+        .day-chart { display: flex; align-items: flex-end; gap: 6px; height: 150px; padding: 18px 20px 0; }
+        .day-chart > div { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 5px; height: 100%; }
+        .day-chart .slot { flex: 1; width: 100%; display: flex; align-items: flex-end; }
+        .day-chart .slot > i { display: block; width: 100%; border-radius: 5px 5px 2px 2px; background: linear-gradient(180deg, #6f86ff, #2f4bdb); }
+        .day-chart .rate { font-size: .66rem; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+        .day-chart small { font-size: .66rem; color: var(--ink-soft); white-space: nowrap; }
+        .chart-foot { padding: 10px 20px 18px; font-size: .8rem; color: var(--ink-soft); }
+
+        .pill.pending { background: #eef1ff; color: #1e33a8; }
+        .section-gap { margin-top: 22px; }
+
+        .table-scroll { overflow-x: auto; }
+
+        /* On a phone each row becomes a small block, so no column is cut off. */
+        @@media (max-width: 720px) {
+            table.stack thead { display: none; }
+            table.stack, table.stack tbody { display: block; }
+            table.stack tr { display: block; padding: 12px 0; border-bottom: 1px solid var(--line); }
+            table.stack tr:last-child { border-bottom: none; }
+            table.stack td {
+                display: flex; justify-content: space-between; gap: 14px;
+                border: none; padding: 4px 16px; font-size: .88rem;
+            }
+            table.stack td::before {
+                content: attr(data-label);
+                color: var(--ink-soft); font-size: .72rem; text-transform: uppercase;
+                letter-spacing: .05em; flex: none;
+            }
+            table.stack td:first-child { font-size: .95rem; }
+        }
+
+        @@media (max-width: 960px) {
+            .grade-grid { grid-template-columns: 1fr 1fr; }
+        }
+        @@media (max-width: 720px) {
+            .grade-grid { grid-template-columns: 1fr; }
+            .day-chart { height: 110px; padding-left: 12px; padding-right: 12px; }
+        }
+    </style>
+</head>
+<body>
+
+<header class="site-head">
+    <div class="wrap">
+        <a class="brand" href="/">
+            <span class="brand-mark"><i class="bi bi-mortarboard-fill"></i></span>
+            Student Tracking System
+        </a>
+        <nav class="site-nav">
+            <a href="/">Overview</a>
+            <a href="#grades">Grades</a>
+            <a href="#assignments">Assignments</a>
+            <a href="#attendance">Attendance</a>
+            <a href="https://github.com/omarwalied177/Student-Tracking-System" target="_blank" rel="noopener">Source</a>
+        </nav>
+        <a class="head-cta" href="/#roles">Open the demo</a>
+    </div>
+</header>
+
+<section class="tour-head">
+    <div class="wrap">
+        <span class="eyebrow"><i class="bi bi-eye"></i> Read-only tour</span>
+        <h1>The demo school, without signing in.</h1>
+        <p>
+            Everything on this page is read from the portal's database: the grades, the subjects and who teaches them,
+            the assignment board and twelve school days of attendance. It is the same data the three dashboards work
+            with, shown here with no account and no edit controls.
+        </p>
+        <div class="tour-meta">
+            <span><i class="bi bi-people"></i> @stats.Students students</span>
+            <span><i class="bi bi-person-video3"></i> @stats.Teachers teachers</span>
+            <span><i class="bi bi-book"></i> @stats.Subjects subjects</span>
+            <span><i class="bi bi-journal-text"></i> @stats.Assignments assignments</span>
+            <span><i class="bi bi-calendar-check"></i> @stats.AttendanceRate% attendance</span>
+            <span><i class="bi bi-clock-history"></i> read at @Model.GeneratedAt.ToString("HH:mm") on @Model.GeneratedAt.ToString("d MMM yyyy")</span>
+        </div>
+    </div>
+</section>
+
+<section class="block" id="grades" style="padding-top:52px">
+    <div class="wrap">
+        <div class="block-head">
+            <h2>Grades</h2>
+            <p>Each grade carries its own subjects, its own assignments and its own attendance figure.</p>
+        </div>
+        <div class="grade-grid">
+            @foreach (var g in Model.Grades)
+            {
+                <article class="grade-card">
+                    <h3>@g.Name</h3>
+                    <div class="sub">@g.Students students in @g.Subjects subjects</div>
+                    <div class="grade-figs">
+                        <div><b>@g.Students</b><span>Students</span></div>
+                        <div><b>@g.Subjects</b><span>Subjects</span></div>
+                        <div><b>@g.Assignments</b><span>Tasks</span></div>
+                    </div>
+                    <div class="bar-label"><span>Attendance</span><span>@g.AttendanceRate%</span></div>
+                    <div class="bar"><i style="width:@(g.AttendanceRate)%"></i></div>
+                </article>
+            }
+            @if (!Model.Grades.Any())
+            {
+                <p class="muted">No grades are set up in this database.</p>
+            }
+        </div>
+    </div>
+</section>
+
+<section class="block">
+    <div class="wrap">
+        <div class="block-head">
+            <h2>Subjects and who teaches them</h2>
+            <p>The subject list, each one tied to a grade and to the teacher who owns it.</p>
+        </div>
+        <div class="card">
+            <div class="table-scroll">
+                <table class="stack">
+                    <thead>
+                        <tr><th>Subject</th><th>Grade</th><th>Teacher</th><th>Students</th><th>Assignments</th></tr>
+                    </thead>
+                    <tbody>
+                    @foreach (var s in Model.Subjects)
+                    {
+                        <tr>
+                            <td data-label="Subject"><strong>@s.Name</strong></td>
+                            <td data-label="Grade" class="muted">@s.Grade</td>
+                            <td data-label="Teacher" class="muted">@s.Teacher</td>
+                            <td data-label="Students">@s.Students</td>
+                            <td data-label="Assignments">@s.Assignments</td>
+                        </tr>
+                    }
+                    @if (!Model.Subjects.Any())
+                    {
+                        <tr><td colspan="5" class="muted">No subjects yet.</td></tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="card section-gap">
+            <div class="card-head"><h3>Teacher directory</h3><span class="pill closed">@Model.Teachers.Count teachers</span></div>
+            <div class="table-scroll">
+                <table class="stack">
+                    <thead><tr><th>Name</th><th>Subject</th><th>Email</th></tr></thead>
+                    <tbody>
+                    @foreach (var t in Model.Teachers)
+                    {
+                        <tr>
+                            <td data-label="Name">@t.Name</td>
+                            <td data-label="Subject" class="muted">@t.Subject</td>
+                            <td data-label="Email" class="muted">@t.Email</td>
+                        </tr>
+                    }
+                    @if (!Model.Teachers.Any())
+                    {
+                        <tr><td colspan="3" class="muted">No teachers yet.</td></tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="block" id="assignments">
+    <div class="wrap">
+        <div class="block-head">
+            <h2>The assignment board</h2>
+            <p>What each class has been set, how much of it came back, and how much of that has been marked.</p>
+        </div>
+        <div class="card">
+            <div class="card-head">
+                <h3>Open assignments</h3>
+                <span class="pill open">@open.Count open</span>
+            </div>
+            <div class="table-scroll">
+                <table class="stack">
+                    <thead>
+                        <tr><th>Assignment</th><th>Subject</th><th>Grade</th><th>Due</th><th>Handed in</th><th>Graded</th><th>Marks</th></tr>
+                    </thead>
+                    <tbody>
+                    @foreach (var a in open)
+                    {
+                        <tr>
+                            <td data-label="Assignment"><strong>@a.Title</strong></td>
+                            <td data-label="Subject" class="muted">@a.Subject</td>
+                            <td data-label="Grade" class="muted">@a.Grade</td>
+                            <td data-label="Due" class="muted">@a.DueDate.ToString("d MMM")</td>
+                            <td data-label="Handed in">@a.Submitted / @a.Expected</td>
+                            <td data-label="Graded">@a.Graded</td>
+                            <td data-label="Marks" class="muted">@a.TotalMarks</td>
+                        </tr>
+                    }
+                    @if (!open.Any())
+                    {
+                        <tr><td colspan="7" class="muted">Nothing is open right now.</td></tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="card section-gap">
+            <div class="card-head">
+                <h3>Closed assignments</h3>
+                <span class="pill closed">@closed.Count closed</span>
+            </div>
+            <div class="table-scroll">
+                <table class="stack">
+                    <thead>
+                        <tr><th>Assignment</th><th>Subject</th><th>Grade</th><th>Due</th><th>Handed in</th><th>Graded</th><th>Marks</th></tr>
+                    </thead>
+                    <tbody>
+                    @foreach (var a in closed)
+                    {
+                        <tr>
+                            <td data-label="Assignment"><strong>@a.Title</strong></td>
+                            <td data-label="Subject" class="muted">@a.Subject</td>
+                            <td data-label="Grade" class="muted">@a.Grade</td>
+                            <td data-label="Due" class="muted">@a.DueDate.ToString("d MMM")</td>
+                            <td data-label="Handed in">@a.Submitted / @a.Expected</td>
+                            <td data-label="Graded">@a.Graded</td>
+                            <td data-label="Marks" class="muted">@a.TotalMarks</td>
+                        </tr>
+                    }
+                    @if (!closed.Any())
+                    {
+                        <tr><td colspan="7" class="muted">Nothing has closed yet.</td></tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="block" id="attendance">
+    <div class="wrap">
+        <div class="block-head">
+            <h2>Attendance</h2>
+            <p>Every school day in the demo database, with the share of students marked present.</p>
+        </div>
+        <div class="card">
+            <div class="card-head">
+                <h3>Last @Model.AttendanceDays.Count school days</h3>
+                <span class="pill pending">@stats.PresentRecords of @stats.AttendanceRecords present</span>
+            </div>
+            <div class="day-chart">
+                @foreach (var d in Model.AttendanceDays)
+                {
+                    var height = Math.Clamp((int)Math.Round((d.Rate - 60) * 100.0 / 40.0), 4, 100);
+                    <div title="@d.Date.ToString("d MMM"): @d.Present of @d.Total present">
+                        <span class="rate">@d.Rate%</span>
+                        <div class="slot"><i style="height:@(height)%"></i></div>
+                        <small>@d.Date.ToString("dd/MM")</small>
+                    </div>
+                }
+            </div>
+            <div class="chart-foot">
+                Average over the whole database: <strong>@stats.AttendanceRate%</strong>. Each bar is the share of students marked present that day,
+                drawn from a 60% baseline so the day-to-day differences are visible.
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="block">
+    <div class="wrap">
+        <div class="block-head">
+            <h2>Quizzes</h2>
+            <p>Quizzes are part of the portal; this demo database has @Model.Quizzes.Count of them.</p>
+        </div>
+        <div class="card">
+            <div class="table-scroll">
+                <table class="stack">
+                    <thead><tr><th>Quiz</th><th>Subject</th><th>Grade</th><th>Questions</th><th>Marks</th><th>Window</th><th>State</th></tr></thead>
+                    <tbody>
+                    @foreach (var q in Model.Quizzes)
+                    {
+                        <tr>
+                            <td data-label="Quiz"><strong>@q.Name</strong></td>
+                            <td data-label="Subject" class="muted">@q.Subject</td>
+                            <td data-label="Grade" class="muted">@q.Grade</td>
+                            <td data-label="Questions">@q.Questions</td>
+                            <td data-label="Marks" class="muted">@q.TotalMarks</td>
+                            <td data-label="Window" class="muted">@q.StartTime.ToString("d MMM HH:mm") - @q.EndTime.ToString("d MMM HH:mm")</td>
+                            <td data-label="State"><span class="pill @(q.IsActive ? "open" : "closed")">@(q.IsActive ? "Active" : "Closed")</span></td>
+                        </tr>
+                    }
+                    @if (!Model.Quizzes.Any())
+                    {
+                        <tr><td colspan="7" class="muted">No quizzes in this database yet. A teacher or administrator can create one from the dashboard.</td></tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</section>
+
+<footer class="site-foot">
+    <div class="wrap">
+        <div>
+            <strong>Student Tracking System</strong><br />
+            Read-only tour. Every figure on this page came from the database at @Model.GeneratedAt.ToString("HH:mm").
+        </div>
+        <div class="foot-links">
+            <a href="/">Back to the overview</a>
+            <a href="/#roles">Enter a dashboard</a>
+            <a href="https://github.com/omarwalied177/Student-Tracking-System" target="_blank" rel="noopener">Source on GitHub</a>
+        </div>
+    </div>
+</footer>
+
+</body>
+</html>

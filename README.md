@@ -2,15 +2,33 @@
 
 A school portal built with ASP.NET Core MVC and Entity Framework Core: students, parents, subjects, assignments with file submissions, grading, attendance and quizzes, behind role-based sign-in.
 
+**Live demo:** not published yet. The deployment blueprint is `render.yaml` at the repository root; the section [Deploying](#deploying) covers it.
+
 ## What it does
 
 | Role | Can do |
 | --- | --- |
-| Administrator | Manage students, teachers, subjects, grades and accounts; see the whole school on one dashboard |
+| Administrator | Manage students, teachers, subjects, grades and accounts; see the whole school on one dashboard; enrol students in subjects; read the audit trail |
 | Teacher | See their students, create assignments with an attached file, collect submissions, grade them, record attendance, run quizzes |
 | Student | See the assignments for their grade, upload a submission, see marks and feedback, take quizzes |
 
 Accounts, roles and passwords use ASP.NET Identity. Passwords are hashed by Identity; the app never stores them itself.
+
+## The rules the app enforces
+
+These are not suggestions in the views: they live in one service, `BLL/Domain/SchoolRules.cs`, and a controller cannot get around them.
+
+- **Enrolment.** A student can only be enrolled in a subject taught in their own grade, and only once. A unique index in the database backs the second half.
+- **Grading.** Marks fall between zero and the assignment total, and work that was not handed in cannot be marked. A re-mark keeps the previous value in the audit trail.
+- **Attendance.** One record per student per day; a second save corrects the first rather than adding a duplicate, and a day that has not happened yet is refused.
+- **Quizzes.** Multiple choice is scored on the server against the stored correct option, essay answers wait for a teacher, the open and close window is enforced server-side, and a student can submit once.
+- **Audit trail.** Every one of those actions writes an entry with the actor, the action, the record and a plain-text description, saved in the same transaction as the change itself.
+
+`StudentTrackingSystem.Tests` holds 14 tests, one for each rule and each way of breaking it:
+
+```bash
+dotnet test StudentTrackingSystem.Tests
+```
 
 ## Stack
 
@@ -86,12 +104,30 @@ dotnet run
 ```
 StudentTrackingSystem/
 ├── StudentTrackingSystem.Pl     web project: controllers, views, wwwroot, DI setup
-├── StudentTrackingSystem.BLL    business logic: repositories, unit of work, services
-└── StudentTrackingSystem.DAL    data: entities, AppDbContext, migrations, demo seeder
+├── StudentTrackingSystem.BLL    business logic: repositories, unit of work, the rule service, the audit service
+├── StudentTrackingSystem.DAL    data: entities, AppDbContext, migrations, demo seeder
+└── StudentTrackingSystem.Tests  xUnit tests for the rules above
 ```
+
+## Deploying
+
+The repository carries a `Dockerfile` and a `render.yaml` blueprint, so a free Render web service needs no
+configuration beyond connecting the repository:
+
+1. In Render, choose **New > Blueprint** and point it at this repository. It reads `render.yaml`.
+2. Deploy. The container listens on the port the host provides, and the demo school seeds itself on first start.
+3. Put the resulting URL at the top of this file under **Live demo**.
+
+The free instance sleeps after a period without traffic, so the first request after a pause takes about half a
+minute. That is the host, not the app.
+
+On a host with an ephemeral disk the SQLite file is rebuilt on every deploy and restart. The demo school is
+synthetic, so that costs nothing. For data that must survive a restart, set `Database__Provider` to `SqlServer`
+and supply `ConnectionStrings__DefaultConnection`; the app refuses to start without it rather than falling back
+silently.
 
 ## What is not here yet
 
-- No automated tests yet.
 - No licence file.
-- Quizzes work but are the least finished area: no timer enforcement on the server, and no question bank import.
+- No question bank import for quizzes.
+- The audit trail is written and queryable in the database, but it has no screen of its own yet.

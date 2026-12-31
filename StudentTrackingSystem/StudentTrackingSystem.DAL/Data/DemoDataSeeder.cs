@@ -152,36 +152,48 @@ namespace StudentTrackingSystem.DAL.Data
             }
 
             // Submissions: most students hand in the work that is already due, some are graded.
+            // Nothing is dated in the future: a submission happens on or before the deadline, and never later than now.
             foreach (var assignment in assignments)
             {
                 var classmates = students.Where(s => s.Grade == assignment.Grade?.Name).ToList();
                 foreach (var student in classmates)
                 {
-                    var submitted = Rng.NextDouble() < 0.8;
+                    // The first student is the one the demo signs in as, so their record is complete and marked.
+                    var isDemoStudent = student == students[0];
+                    var submitted = isDemoStudent || Rng.NextDouble() < 0.8;
+                    var deadline = assignment.DueDate.Date < today ? assignment.DueDate.Date : today;
+                    var submittedAt = deadline.AddDays(-Rng.Next(0, 3)).AddHours(Rng.Next(8, 21));
+                    if (submittedAt > DateTime.Now)
+                        submittedAt = DateTime.Now.AddHours(-Rng.Next(1, 6));
+
                     var submission = new StudentAssignment
                     {
                         Assignment = assignment,
                         StudentId = db.Users.Local.First(u => u.Email == student.EmailAddress).Id,
                         IsSubmitted = submitted,
-                        SubmissionDate = submitted ? assignment.DueDate.AddDays(-Rng.Next(0, 3)).AddHours(Rng.Next(8, 21)) : null
+                        SubmissionDate = submitted ? submittedAt : null
                     };
 
-                    if (submitted && assignment.DueDate < today && Rng.NextDouble() < 0.85)
+                    if (submitted && assignment.DueDate < today && (isDemoStudent || Rng.NextDouble() < 0.85))
                     {
                         submission.IsGraded = true;
-                        submission.ObtainedMarks = (int)Math.Round(assignment.TotalMarks * (0.55 + Rng.NextDouble() * 0.45));
+                        var share = isDemoStudent ? 0.75 + Rng.NextDouble() * 0.2 : 0.55 + Rng.NextDouble() * 0.45;
+                        submission.ObtainedMarks = (int)Math.Round(assignment.TotalMarks * share);
                     }
 
                     db.StudentAssignments.Add(submission);
                 }
             }
 
-            // Attendance for the last twelve school days.
+            // Attendance for the last twelve school days. Each day gets its own rate so the daily chart has
+            // shape: a plausible spread around the school's average, with the odd worse day.
             for (var day = 0; day < 12; day++)
             {
                 var date = today.AddDays(-day);
                 if (date.DayOfWeek is DayOfWeek.Friday or DayOfWeek.Saturday)
                     continue;
+
+                var dayRate = day % 5 == 4 ? 0.66 + Rng.NextDouble() * 0.08 : 0.78 + Rng.NextDouble() * 0.18;
 
                 foreach (var student in students)
                 {
@@ -189,9 +201,85 @@ namespace StudentTrackingSystem.DAL.Data
                     {
                         Student = student,
                         Date = date,
-                        IsPresent = Rng.NextDouble() < 0.9
+                        IsPresent = Rng.NextDouble() < dayRate
                     });
                 }
+            }
+
+            // Two quizzes, so the quiz area of the portal has something real to show: one open now,
+            // one that has closed, with questions and a few marked submissions.
+            var quizOpen = new Quiz
+            {
+                Name = "Quadratic equations check",
+                Grade = grade10,
+                Subject = math,
+                TotalMarks = 10,
+                StartTime = today.AddDays(-1).AddHours(9),
+                EndTime = today.AddDays(4).AddHours(18),
+                IsActive = true,
+                TeacherId = teacherUsers[0].Id,
+                CreatedAt = today.AddDays(-3)
+            };
+            var quizClosed = new Quiz
+            {
+                Name = "Newton's laws short quiz",
+                Grade = grade11,
+                Subject = physics,
+                TotalMarks = 10,
+                StartTime = today.AddDays(-9).AddHours(9),
+                EndTime = today.AddDays(-6).AddHours(18),
+                IsActive = false,
+                TeacherId = teacherUsers[1].Id,
+                CreatedAt = today.AddDays(-11)
+            };
+            db.Quizzes.AddRange(quizOpen, quizClosed);
+
+            var questions = new List<QuizQuestion>
+            {
+                new QuizQuestion
+                {
+                    Quiz = quizOpen, QuestionType = QuestionType.MultipleChoice,
+                    QuestionText = "Which of these is a quadratic equation?",
+                    Option1 = "2x + 3 = 0", Option2 = "x^2 - 5x + 6 = 0", Option3 = "1/x = 4", Option4 = "sin x = 0",
+                    CorrectOption = 2
+                },
+                new QuizQuestion
+                {
+                    Quiz = quizOpen, QuestionType = QuestionType.MultipleChoice,
+                    QuestionText = "What is the discriminant of x^2 - 5x + 6 = 0?",
+                    Option1 = "1", Option2 = "-1", Option3 = "25", Option4 = "49",
+                    CorrectOption = 1
+                },
+                new QuizQuestion
+                {
+                    Quiz = quizOpen, QuestionType = QuestionType.Essay,
+                    QuestionText = "Explain, in two or three sentences, why a quadratic can have no real roots."
+                },
+                new QuizQuestion
+                {
+                    Quiz = quizClosed, QuestionType = QuestionType.MultipleChoice,
+                    QuestionText = "A body stays at rest unless a force acts on it. Which law is that?",
+                    Option1 = "First", Option2 = "Second", Option3 = "Third", Option4 = "None of them",
+                    CorrectOption = 1
+                }
+            };
+            db.QuizQuestions.AddRange(questions);
+
+            // A few students of Grade 11 sat the closed quiz and it has been marked.
+            var grade11Students = students.Where(s => s.Grade == grade11.Name).Take(3).ToList();
+            foreach (var student in grade11Students)
+            {
+                var marks = Rng.Next(4, 11);
+                db.StudentQuizSubmissions.Add(new StudentQuizSubmission
+                {
+                    Quiz = quizClosed,
+                    StudentId = db.Users.Local.First(u => u.Email == student.EmailAddress).Id,
+                    StudentName = student.FullName,
+                    SubmissionTime = quizClosed.StartTime.AddHours(Rng.Next(1, 20)),
+                    IsSubmitted = true,
+                    IsGraded = true,
+                    ObtainedMarks = marks
+                });
             }
 
             db.SaveChanges();

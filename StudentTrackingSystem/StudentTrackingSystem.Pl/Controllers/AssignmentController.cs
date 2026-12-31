@@ -9,6 +9,7 @@ using System.Security.Claims;
 using System.Threading.Tasks;
 using StudentTrackingSystem.DAL.Data.Contexts;
 using Microsoft.AspNetCore.Hosting;
+using StudentTrackingSystem.BLL.Domain;
 using StudentTrackingSystem.Pl.Services;
 using System.IO;
 using System.Linq;
@@ -23,12 +24,14 @@ namespace StudentTrackingSystem.Pl.Controllers
         private readonly AppDbContext _context;
         private readonly FileStorageService _fileStorage;
         private readonly ILogger<AssignmentController> _logger;
+        private readonly SchoolRules _rules;
 
-        public AssignmentController(AppDbContext context, FileStorageService fileStorage, ILogger<AssignmentController> logger)
+        public AssignmentController(AppDbContext context, FileStorageService fileStorage, ILogger<AssignmentController> logger, SchoolRules rules)
         {
             _context = context;
             _fileStorage = fileStorage;
             _logger = logger;
+            _rules = rules;
         }
         [Authorize(Roles = "Teatcher,Admin,Student")]
         public async Task<IActionResult> Index()
@@ -209,35 +212,21 @@ namespace StudentTrackingSystem.Pl.Controllers
 
             try
             {
-                var studentId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-                var submission = await _context.StudentAssignments
-                    .FirstOrDefaultAsync(sa => sa.AssignmentId == model.AssignmentId && sa.StudentId == studentId);
+                var studentId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? string.Empty;
+                var storedFile = model.SubmissionFile != null
+                    ? await _fileStorage.SaveAsync(model.SubmissionFile, "submissions")
+                    : null;
 
-                if (submission == null)
-                {
-                    submission = new StudentAssignment
-                    {
-                        AssignmentId = model.AssignmentId,
-                        StudentId = studentId ?? string.Empty,
-                        SubmissionDate = DateTime.Now,
-                        IsSubmitted = true
-                    };
-                    _context.StudentAssignments.Add(submission);
-                }
-                else
-                {
-                    submission.SubmissionDate = DateTime.Now;
-                    submission.IsSubmitted = true;
-                }
-
-                if (model.SubmissionFile != null)
-                {
-                    submission.SubmittedFileUrl = await _fileStorage.SaveAsync(model.SubmissionFile, "submissions");
-                }
-
+                await _rules.SubmitAssignmentAsync(model.AssignmentId, studentId, storedFile, studentId, User.Identity?.Name);
                 await _context.SaveChangesAsync();
-                TempData["SuccessMessage"] = "تم تسليم الواجب بنجاح";
+
+                TempData["SuccessMessage"] = "Assignment handed in.";
                 return RedirectToAction(nameof(StudentAssignments));
+            }
+            catch (DomainRuleException rule)
+            {
+                ModelState.AddModelError(string.Empty, rule.Message);
+                return View(model);
             }
             catch (Exception ex)
             {
@@ -254,13 +243,17 @@ namespace StudentTrackingSystem.Pl.Controllers
             if (!ModelState.IsValid)
                 return RedirectToAction(nameof(TeacherAssignments));
 
-            var submission = await _context.StudentAssignments.FindAsync(model.StudentAssignmentId);
-            if (submission == null)
-                return NotFound();
-
-            submission.ObtainedMarks = model.ObtainedMarks;
-            submission.IsGraded = true;
-            await _context.SaveChangesAsync();
+            try
+            {
+                await _rules.GradeAsync(model.StudentAssignmentId, model.ObtainedMarks,
+                    User.FindFirstValue(ClaimTypes.NameIdentifier), User.Identity?.Name);
+                await _context.SaveChangesAsync();
+                TempData["SuccessMessage"] = "Mark saved.";
+            }
+            catch (DomainRuleException rule)
+            {
+                TempData["Error"] = rule.Message;
+            }
 
             return RedirectToAction(nameof(TeacherAssignments));
         }

@@ -1,9 +1,12 @@
 ﻿using Microsoft.AspNetCore.Mvc;
+using StudentTrackingSystem.BLL.Domain;
 using StudentTrackingSystem.BLL.Interfaces;
+using StudentTrackingSystem.DAL.Data.Contexts;
 using StudentTrackingSystem.DAL.Models;
 using StudentTrackingSystem.Pl.DTOs;
 using System;
 using System.Linq;
+using System.Security.Claims;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using System.Collections.Generic;
@@ -18,17 +21,23 @@ namespace StudentTrackingSystem.Pl.Controllers
         private readonly IGenaricRepository<Attendance> _attendanceRepo;
         private readonly IGradeRepository _gradeRepo;
         private readonly IUnitOfWork _unitOfWork;
+        private readonly SchoolRules _rules;
+        private readonly AppDbContext _context;
 
         public AttendanceController(
             IStudentRepository studentRepo,
             IGenaricRepository<Attendance> attendanceRepo,
             IGradeRepository gradeRepo,
-            IUnitOfWork unitOfWork)
+            IUnitOfWork unitOfWork,
+            SchoolRules rules,
+            AppDbContext context)
         {
             _studentRepo = studentRepo;
             _attendanceRepo = attendanceRepo;
             _gradeRepo = gradeRepo;
             _unitOfWork = unitOfWork;
+            _rules = rules;
+            _context = context;
         }
         
         public async Task<IActionResult> Index()
@@ -217,21 +226,22 @@ namespace StudentTrackingSystem.Pl.Controllers
                 return View("BatchAttendance", model);
             }
 
-            var attendances = model.Students.Select(s => new Attendance
+            try
             {
-                StudentId = s.StudentId,
-                Date = model.Date,
-                IsPresent = s.IsPresent
-            }).ToList();
+                var actorId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+                foreach (var row in model.Students)
+                {
+                    await _rules.SaveAttendanceAsync(row.StudentId, model.Date, row.IsPresent, actorId, User.Identity?.Name);
+                }
 
-            foreach (var attendance in attendances)
+                await _context.SaveChangesAsync();
+                TempData["SuccessMessage"] = "Attendance saved. A second save for the same day corrects the first.";
+            }
+            catch (DomainRuleException rule)
             {
-                await _attendanceRepo.AddAsync(attendance);
+                TempData["Error"] = rule.Message;
             }
 
-            await _unitOfWork.CompleteAsync();
-
-            TempData["SuccessMessage"] = "Attendance has been saved successfully!";
             return RedirectToAction(nameof(ShowAttendance), new { grade = model.Grade });
         }
         [Authorize(Roles = "Admin,Teatcher")]

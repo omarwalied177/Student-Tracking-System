@@ -1,0 +1,113 @@
+@model List<StudentTrackingSystem.DAL.Models.Enrollment>
+@{
+    ViewData["Title"] = "Enrolment";
+    Layout = "_AdminLayout";
+    var grades = ViewBag.Grades as List<string> ?? new List<string>();
+    var students = ViewBag.Students as List<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem> ?? new();
+    var subjects = ViewBag.Subjects as List<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem> ?? new();
+    string? selected = ViewBag.SelectedGrade;
+}
+
+<nav class="navbar navbar-expand-lg">
+    <div class="container-fluid">
+        <a asp-controller="Dashboard" asp-action="AdminDashboard" class="navbar-brand text-white me-auto" title="Back to the dashboard">
+            <i class="bi bi-arrow-left"></i>
+        </a>
+        <div class="navbar-brand mx-auto position-absolute start-50 translate-middle-x">
+            <span class="h4 mb-0">Enrolment</span>
+            <span class="badge bg-warning text-dark ms-2">Admin</span>
+        </div>
+        <div class="ms-auto d-flex align-items-center">
+            <a asp-controller="Audit" asp-action="Index" class="text-white me-3" title="Audit trail"><i class="bi bi-clock-history fs-5"></i></a>
+            <a asp-controller="Account" asp-action="SignOut" class="text-white" title="Sign out"><i class="bi bi-box-arrow-right fs-5"></i></a>
+        </div>
+    </div>
+</nav>
+
+<div class="container py-4">
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success">@TempData["SuccessMessage"]</div>
+    }
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger">@TempData["Error"]</div>
+    }
+
+    <div class="card mb-4">
+        <div class="card-body">
+            <h2 class="h5 mb-3">Enrol a student in a subject</h2>
+            <p class="text-muted small mb-3">
+                A student can only be enrolled in a subject taught in their own grade. The rule is enforced on the server;
+                picking a subject from another grade is refused with the reason.
+            </p>
+            <form asp-action="Create" method="post" class="row g-3 align-items-end">
+                <input type="hidden" name="grade" value="@selected" />
+                <div class="col-md-5">
+                    <label class="form-label">Student</label>
+                    <select name="studentId" class="form-select" required>
+                        @foreach (var s in students)
+                        {
+                            <option value="@s.Value">@s.Text</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-5">
+                    <label class="form-label">Subject</label>
+                    <select name="subjectId" class="form-select" required>
+                        @foreach (var s in subjects)
+                        {
+                            <option value="@s.Value">@s.Text</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <button type="submit" class="btn btn-primary w-100">Enrol</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="d-flex justify-content-between align-items-center mb-2">
+        <h2 class="h5 mb-0">Current enrolments</h2>
+        <form method="get" class="d-flex gap-2">
+            <select name="grade" class="form-select form-select-sm" onchange="this.form.submit()">
+                <option value="">All grades</option>
+                @foreach (var g in grades)
+                {
+                    <option value="@g" selected="@(g == selected)">@g</option>
+                }
+            </select>
+        </form>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-sm align-middle">
+            <thead>
+                <tr><th>Grade</th><th>Student</th><th>Subject</th><th>Enrolled</th><th></th></tr>
+            </thead>
+            <tbody>
+                @foreach (var e in Model)
+                {
+                    <tr>
+                        <td>@e.Student?.Grade</td>
+                        <td>@e.Student?.FullName</td>
+                        <td>@e.Subject?.Name</td>
+                        <td class="text-muted">@e.EnrolledAt.ToString("d MMM yyyy")</td>
+                        <td class="text-end">
+                            <form asp-action="Delete" method="post" class="d-inline">
+                                <input type="hidden" name="id" value="@e.Id" />
+                                <input type="hidden" name="grade" value="@selected" />
+                                <button type="submit" class="btn btn-sm btn-outline-danger">Remove</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+                @if (Model.Count == 0)
+                {
+                    <tr><td colspan="5" class="text-muted">Nobody is enrolled yet. Use the form above.</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

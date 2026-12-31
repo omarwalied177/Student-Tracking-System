@@ -63,6 +63,7 @@
 
     function initParticles() {
         const container = document.getElementById('particles-js');
+    if (!container) return; // page may not carry the particle layer
         const particleCount = window.innerWidth < 768 ? 30 : 50;
 
         // Clear existing particles
@@ -109,12 +110,10 @@
     ====================== */
 
     function initCounters() {
-        const counters = [
-            { id: 'students-count', target: 1245 },
-            { id: 'teachers-count', target: 42 },
-            { id: 'classes-count', target: 18 },
-            { id: 'attendance-rate', target: 94 }
-        ];
+        // Targets are the figures the server already rendered into the page, never a number written here.
+        const counters = Array.from(document.querySelectorAll('[data-count]')).map(function (el) {
+            return { id: el.id, target: Number(el.dataset.count) || 0 };
+        });
 
         const speed = 2000; // Animation duration in ms
 

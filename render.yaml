@@ -1,0 +1,26 @@
+# Render blueprint for the Student Tracking System.
+#
+# One free web service, built from the Dockerfile in this folder. The free instance sleeps after a
+# period without traffic, so the first request after a pause takes roughly half a minute to answer.
+#
+# The demo runs on SQLite inside the container. Render's free disk is ephemeral, so the file is
+# recreated and reseeded from DemoDataSeeder on every deploy and restart. That is intended: the
+# demo school is synthetic, and a fresh one costs nothing to rebuild.
+services:
+  - type: web
+    name: student-tracking-system
+    runtime: docker
+    plan: free
+    region: frankfurt
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /
+    envVars:
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+      - key: Database__Provider
+        value: Sqlite
+      - key: SeedDemo__Enabled
+        value: "true"
+      # Optional: set SeedDemo__Password to change the demo password away from the default.
+      # No connection string and no secrets are needed for the demo profile.

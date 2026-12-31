@@ -1,0 +1,87 @@
+@model List<StudentTrackingSystem.DAL.Models.AuditEntry>
+@{
+    ViewData["Title"] = "Audit trail";
+    Layout = "_AdminLayout";
+    var actions = ViewBag.Actions as List<string> ?? new List<string>();
+    var entities = ViewBag.Entities as List<string> ?? new List<string>();
+    string? selectedAction = ViewBag.SelectedAction;
+    string? selectedEntity = ViewBag.SelectedEntity;
+}
+
+<nav class="navbar navbar-expand-lg">
+    <div class="container-fluid">
+        <a asp-controller="Dashboard" asp-action="AdminDashboard" class="navbar-brand text-white me-auto" title="Back to the dashboard">
+            <i class="bi bi-arrow-left"></i>
+        </a>
+        <div class="navbar-brand mx-auto position-absolute start-50 translate-middle-x">
+            <span class="h4 mb-0">Audit trail</span>
+            <span class="badge bg-warning text-dark ms-2">Admin</span>
+        </div>
+        <div class="ms-auto d-flex align-items-center">
+            <a asp-controller="Enrollments" asp-action="Index" class="text-white me-3" title="Enrolment"><i class="bi bi-person-plus fs-5"></i></a>
+            <a asp-controller="Account" asp-action="SignOut" class="text-white" title="Sign out"><i class="bi bi-box-arrow-right fs-5"></i></a>
+        </div>
+    </div>
+</nav>
+
+<div class="container py-4">
+    <p class="text-muted">
+        Every rule the portal enforces writes a line here: who did it, what they did, to which record, and what changed.
+        Enrolments, hand-ins, marks, attendance and quiz submissions all land in this list. The newest 200 are shown.
+    </p>
+
+    <form method="get" class="row g-2 align-items-end mb-3">
+        <div class="col-md-4">
+            <label class="form-label">Action</label>
+            <select name="kind" class="form-select form-select-sm">
+                <option value="">All actions</option>
+                @foreach (var a in actions)
+                {
+                    <option value="@a" selected="@(a == selectedAction)">@a</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-4">
+            <label class="form-label">Record type</label>
+            <select name="entity" class="form-select form-select-sm">
+                <option value="">All records</option>
+                @foreach (var e in entities)
+                {
+                    <option value="@e" selected="@(e == selectedEntity)">@e</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-4 d-flex gap-2">
+            <button type="submit" class="btn btn-sm btn-primary">Filter</button>
+            <a asp-action="Index" class="btn btn-sm btn-outline-secondary">Clear</a>
+        </div>
+    </form>
+
+    <div class="table-responsive">
+        <table class="table table-sm align-middle">
+            <thead>
+                <tr><th>When (UTC)</th><th>Who</th><th>Action</th><th>Record</th><th>What changed</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var entry in Model)
+                {
+                    <tr>
+                        <td class="text-muted text-nowrap">@entry.At.ToString("d MMM HH:mm")</td>
+                        <td>@entry.ActorEmail</td>
+                        <td><span class="badge bg-secondary">@entry.Action</span></td>
+                        <td class="text-muted">@entry.EntityType @entry.EntityId</td>
+                        <td>@entry.Details</td>
+                    </tr>
+                }
+                @if (Model.Count == 0)
+                {
+                    <tr>
+                        <td colspan="5" class="text-muted">
+                            Nothing recorded yet. Enrol a student, save attendance or mark a submission and it will appear here.
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

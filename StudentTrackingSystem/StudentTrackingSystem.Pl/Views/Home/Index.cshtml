@@ -1,19 +1,327 @@
-﻿@{
-    ViewData["Title"] = "Home Page";
+@model StudentTrackingSystem.Pl.ViewModels.LandingViewModel
+@{
+    Layout = null;
+    var stats = Model.Stats;
 }
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Student Tracking System - a school portal on ASP.NET Core</title>
+    <meta name="description" content="A school portal for administrators, teachers and students: students, subjects, assignments with file submissions, attendance and quizzes, behind role-based sign-in." />
+    <link rel="icon" href="~/favicon.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+    <link rel="stylesheet" href="~/css/landing.css" asp-append-version="true" />
+</head>
+<body>
 
-<div class="container mt-4">
-    @if (TempData["Error"] != null)
-    {
-        <div class="alert alert-danger alert-dismissible fade show" role="alert">
-            @TempData["Error"]
-            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+<header class="site-head">
+    <div class="wrap">
+        <a class="brand" href="/">
+            <span class="brand-mark"><i class="bi bi-mortarboard-fill"></i></span>
+            Student Tracking System
+        </a>
+        <nav class="site-nav">
+            <a href="#roles">Roles</a>
+            <a href="#inside">What's inside</a>
+            <a href="#school">The demo school</a>
+            <a href="/Portal/School">Tour</a>
+            <a href="https://github.com/omarwalied177/Student-Tracking-System" target="_blank" rel="noopener">Source</a>
+        </nav>
+        <a class="head-cta" href="#roles">Open the demo</a>
+    </div>
+</header>
+
+<section class="hero">
+    <div class="wrap">
+        <div>
+            <span class="eyebrow"><i class="bi bi-database-check"></i> Running on the demo school's own database</span>
+            <h1>One school portal, three roles, real records.</h1>
+            <p class="lede">
+                Administrators manage students and staff, teachers set assignments and take attendance,
+                students hand in work and see their marks. Everything below is read live from the database
+                behind this site, not written into the page.
+            </p>
+            <div class="hero-actions">
+                @if (Model.DemoEnabled)
+                {
+                    <form asp-controller="Portal" asp-action="EnterDemo" method="post">
+                        <input type="hidden" name="role" value="admin" />
+                        <button type="submit" class="btn btn-primary">Enter as administrator <i class="bi bi-arrow-right"></i></button>
+                    </form>
+                }
+                else
+                {
+                    <a class="btn btn-primary" asp-controller="Account" asp-action="SignIn">Sign in <i class="bi bi-arrow-right"></i></a>
+                }
+                <a class="btn btn-ghost" asp-controller="Portal" asp-action="School">
+                    <i class="bi bi-columns-gap"></i> Tour the school without an account
+                </a>
+            </div>
+            <p class="hero-note">
+                The demo school is synthetic: invented names, marks and attendance. No real pupil data is here.
+            </p>
         </div>
-    }
 
-    <div class="row">
-        <div class="col-md-12">
-            <h1 class="text-center mb-4">مرحباً بك في نظام تتبع الطلاب</h1>
+        <aside class="hero-panel">
+            <div class="panel-head">
+                <span>This database</span>
+                <span class="panel-dot">live</span>
+            </div>
+            <ul>
+                <li><span>Students on roll</span><strong>@stats.Students</strong></li>
+                <li><span>Teachers</span><strong>@stats.Teachers</strong></li>
+                <li><span>Subjects across @stats.Grades grades</span><strong>@stats.Subjects</strong></li>
+                <li><span>Assignments set</span><strong>@stats.Assignments</strong></li>
+                <li><span>Submissions handed in</span><strong>@stats.Submissions</strong></li>
+                <li><span>Attendance marks recorded</span><strong>@stats.AttendanceRecords</strong></li>
+            </ul>
+        </aside>
+    </div>
+</section>
+
+<section class="stats">
+    <div class="wrap">
+        <div class="stat"><b>@stats.Students</b><span>Students</span></div>
+        <div class="stat"><b>@stats.Teachers</b><span>Teachers</span></div>
+        <div class="stat"><b>@stats.Subjects</b><span>Subjects</span></div>
+        <div class="stat"><b>@stats.GradedSubmissions</b><span>Graded</span></div>
+        <div class="stat"><b>@stats.AttendanceRate%</b><span>Attendance</span></div>
+        <div class="stat"><b>@stats.Quizzes</b><span>Quizzes</span></div>
+    </div>
+</section>
+
+<section class="block" id="roles">
+    <div class="wrap">
+        <div class="block-head">
+            <h2>Sign in as one of three roles</h2>
+            <p>Each role gets its own dashboard and its own permissions. The buttons below use the seeded demo accounts, so you can look around without creating anything.</p>
+        </div>
+
+        <div class="roles">
+            <article class="role admin">
+                <div class="role-icon"><i class="bi bi-shield-lock"></i></div>
+                <h3>Administrator</h3>
+                <p>The whole school on one screen.</p>
+                <ul>
+                    <li>Add, edit and remove students and teachers</li>
+                    <li>Set up grades and subjects</li>
+                    <li>Attendance across every class</li>
+                    <li>Every quiz and every submission</li>
+                </ul>
+                @if (Model.DemoEnabled)
+                {
+                    <form asp-controller="Portal" asp-action="EnterDemo" method="post">
+                        <input type="hidden" name="role" value="admin" />
+                        <button type="submit" class="btn btn-primary">Enter as administrator</button>
+                    </form>
+                }
+                else
+                {
+                    <a class="btn btn-primary" asp-controller="Account" asp-action="SignIn">Sign in</a>
+                }
+            </article>
+
+            <article class="role teacher">
+                <div class="role-icon"><i class="bi bi-easel2"></i></div>
+                <h3>Teacher</h3>
+                <p>Their own classes and their own marking.</p>
+                <ul>
+                    <li>Set an assignment with a file attached</li>
+                    <li>Collect submissions and grade them</li>
+                    <li>Mark a whole class present in one pass</li>
+                    <li>Build a quiz and grade the essay answers</li>
+                </ul>
+                @if (Model.DemoEnabled)
+                {
+                    <form asp-controller="Portal" asp-action="EnterDemo" method="post">
+                        <input type="hidden" name="role" value="teacher" />
+                        <button type="submit" class="btn btn-primary">Enter as teacher</button>
+                    </form>
+                }
+                else
+                {
+                    <a class="btn btn-primary" asp-controller="Account" asp-action="SignIn">Sign in</a>
+                }
+            </article>
+
+            <article class="role student">
+                <div class="role-icon"><i class="bi bi-backpack"></i></div>
+                <h3>Student</h3>
+                <p>Their work, their marks, their attendance.</p>
+                <ul>
+                    <li>See what is due and what is overdue</li>
+                    <li>Upload a submission for an assignment</li>
+                    <li>Read marks and feedback once graded</li>
+                    <li>Take the quizzes open to their grade</li>
+                </ul>
+                @if (Model.DemoEnabled)
+                {
+                    <form asp-controller="Portal" asp-action="EnterDemo" method="post">
+                        <input type="hidden" name="role" value="student" />
+                        <button type="submit" class="btn btn-primary">Enter as student</button>
+                    </form>
+                }
+                else
+                {
+                    <a class="btn btn-primary" asp-controller="Account" asp-action="SignIn">Sign in</a>
+                }
+            </article>
         </div>
     </div>
-</div>
+</section>
+
+<section class="block" id="inside">
+    <div class="wrap">
+        <div class="block-head">
+            <h2>What the portal actually does</h2>
+            <p>Built on ASP.NET Core MVC and Entity Framework Core, with ASP.NET Identity for accounts and role checks on every screen.</p>
+        </div>
+
+        <div class="features">
+            <div class="feature">
+                <i class="bi bi-people"></i>
+                <h3>Students and parents</h3>
+                <p>Student records with a linked parent, a grade, contact details and an optional photo. Admin-only create and edit, teacher read access.</p>
+            </div>
+            <div class="feature">
+                <i class="bi bi-journal-text"></i>
+                <h3>Assignments</h3>
+                <p>A teacher attaches a file and a total mark. Students upload their work; the teacher sees each submission and records a mark.</p>
+            </div>
+            <div class="feature">
+                <i class="bi bi-calendar-check"></i>
+                <h3>Attendance</h3>
+                <p>One-by-one or a whole class in a single pass, with per-student and per-day statistics and a rate for every grade.</p>
+            </div>
+            <div class="feature">
+                <i class="bi bi-patch-question"></i>
+                <h3>Quizzes</h3>
+                <p>Multiple-choice and essay questions, an open and close time, automatic marking for the multiple choice and a marking screen for the essays.</p>
+            </div>
+            <div class="feature">
+                <i class="bi bi-shield-check"></i>
+                <h3>Accounts and roles</h3>
+                <p>ASP.NET Identity handles hashing, lockout and password reset. Controllers are restricted by role, and anonymous requests go to sign-in.</p>
+            </div>
+            <div class="feature">
+                <i class="bi bi-hdd-stack"></i>
+                <h3>Two database profiles</h3>
+                <p>SQL Server with migrations for a real deployment, or SQLite for the demo: a fresh clone creates its own file and seeds a school on first run.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="block" id="school">
+    <div class="wrap">
+        <div class="block-head">
+            <h2>Live from the demo school</h2>
+            <p>These rows come straight out of the database on this page load. Open the tour for the full picture: grades, the teacher directory, the assignment board and twelve days of attendance.</p>
+        </div>
+
+        <div class="split">
+            <div class="card">
+                <div class="card-head">
+                    <h3>Assignments still open</h3>
+                    <a asp-controller="Portal" asp-action="School">See all @stats.Assignments <i class="bi bi-arrow-right-short"></i></a>
+                </div>
+                <div class="table-scroll">
+                    <table class="stack">
+                        <thead>
+                            <tr><th>Assignment</th><th>Subject</th><th>Grade</th><th>Due</th><th>Handed in</th></tr>
+                        </thead>
+                        <tbody>
+                        @foreach (var a in Model.Upcoming)
+                        {
+                            <tr>
+                                <td data-label="Assignment">@a.Title</td>
+                                <td data-label="Subject" class="muted">@a.Subject</td>
+                                <td data-label="Grade" class="muted">@a.Grade</td>
+                                <td data-label="Due" class="muted">@a.DueDate.ToString("d MMM")</td>
+                                <td data-label="Handed in">@a.Submitted of @a.Expected</td>
+                            </tr>
+                        }
+                        @if (!Model.Upcoming.Any())
+                        {
+                            <tr><td colspan="5" class="muted">No assignment is open right now.</td></tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-head"><h3>Subjects</h3></div>
+                <ul class="list-plain">
+                    @foreach (var s in Model.Subjects)
+                    {
+                        <li>
+                            <div>
+                                <strong>@s.Name</strong>
+                                <small>@s.Grade</small>
+                            </div>
+                            <div style="text-align:right">
+                                <strong>@s.Students</strong>
+                                <small>students</small>
+                            </div>
+                        </li>
+                    }
+                    @if (!Model.Subjects.Any())
+                    {
+                        <li class="muted">No subjects yet.</li>
+                    }
+                </ul>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="block">
+    <div class="wrap">
+        <div class="block-head">
+            <h2>How it is built</h2>
+            <p>An N-tier solution: web, business logic and data layers, with the demo profile carrying no configuration at all.</p>
+        </div>
+        <div class="stack">
+            <div>
+                <h4>ASP.NET Core MVC</h4>
+                <p>.NET 8, Razor views, controllers restricted by role.</p>
+            </div>
+            <div>
+                <h4>Entity Framework Core</h4>
+                <p>Code-first migrations for SQL Server, the same model on SQLite for the demo.</p>
+            </div>
+            <div>
+                <h4>ASP.NET Identity</h4>
+                <p>Hashed passwords, lockout, email-based password reset.</p>
+            </div>
+            <div>
+                <h4>Three layers</h4>
+                <p>Pl for the web, BLL for repositories and unit of work, DAL for entities and the context.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<footer class="site-foot">
+    <div class="wrap">
+        <div>
+            <strong>Student Tracking System</strong><br />
+            Built by Omar Walied. Demo data is synthetic.
+        </div>
+        <div class="foot-links">
+            <a asp-controller="Portal" asp-action="School">Tour the school</a>
+            <a asp-controller="Account" asp-action="SignIn">Sign in</a>
+            <a href="https://github.com/omarwalied177/Student-Tracking-System" target="_blank" rel="noopener">Source on GitHub</a>
+            <a asp-controller="Home" asp-action="Privacy">Privacy</a>
+        </div>
+    </div>
+</footer>
+
+</body>
+</html>

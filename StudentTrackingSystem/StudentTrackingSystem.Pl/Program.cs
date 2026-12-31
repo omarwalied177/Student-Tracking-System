@@ -34,6 +34,16 @@ namespace StudentTrackingSystem
 
                 // Add services to the container.
                 builder.Services.AddControllersWithViews();
+
+                // Behind a container host the TLS connection ends at the proxy, so trust its forwarded headers
+                // before the HTTPS redirect looks at the request.
+                builder.Services.Configure<Microsoft.AspNetCore.Builder.ForwardedHeadersOptions>(options =>
+                {
+                    options.ForwardedHeaders = Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedFor
+                                             | Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedProto;
+                    options.KnownNetworks.Clear();
+                    options.KnownProxies.Clear();
+                });
                 builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
                 builder.Services.AddScoped<IStudentRepository, StudentRepository>();
 
@@ -42,6 +52,13 @@ namespace StudentTrackingSystem
                 builder.Services.AddScoped<IParentRepository, ParentRepository>();
                 builder.Services.AddScoped<IGradeRepository, GradeRepository>();
                 builder.Services.AddScoped<IEmailService, EmailService>();
+
+                // Reads the school out of the database for the public pages and the three dashboards.
+                builder.Services.AddScoped<StudentTrackingSystem.Pl.Services.PortalData>();
+
+                // The school's rules and the audit trail they write to.
+                builder.Services.AddScoped<StudentTrackingSystem.BLL.Domain.AuditService>();
+                builder.Services.AddScoped<StudentTrackingSystem.BLL.Domain.SchoolRules>();
                 builder.Services.AddSingleton<StudentTrackingSystem.Pl.Services.FileStorageService>();
                 builder.Services.AddScoped<EmailService>();
 
@@ -137,6 +154,7 @@ namespace StudentTrackingSystem
                     app.UseHsts();
                 }
 
+                app.UseForwardedHeaders();
                 app.UseHttpsRedirection();
                 app.UseStaticFiles();
 
