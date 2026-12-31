@@ -48,7 +48,10 @@ namespace StudentTrackingSystem.Controllers
         [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
         public IActionResult Error()
         {
-            return View(new ErrorViewModel { RequestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier });
+            // The view binds StudentTrackingSystem.Pl.Models.ErrorViewModel (see Views/_ViewImports.cshtml);
+            // the DAL carries an older copy under a different namespace and passing that one made the
+            // error page itself throw, which is how a production 500 ended up printing a stack trace.
+            return View(new StudentTrackingSystem.Pl.Models.ErrorViewModel { RequestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier });
         }
     }
 }
