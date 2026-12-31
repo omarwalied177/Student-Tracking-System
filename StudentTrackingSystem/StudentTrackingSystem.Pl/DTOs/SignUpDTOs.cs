@@ -1,26 +1,26 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 
 namespace StudentTrackingSystem.PL.DTOs
 {
     public class SignUpDTOs
     {
         [Required(ErrorMessage = " User Name Is Required")]
-        public string? UserName { get; set; }
+        public string UserName { get; set; } = string.Empty;
 
         [Required(ErrorMessage = " First Name Is Required")]
-        public string? FirstName { get; set; }
+        public string FirstName { get; set; } = string.Empty;
 
         [Required(ErrorMessage = " Last Name Is Required")]
-        public string? LastName { get; set; }
+        public string LastName { get; set; } = string.Empty;
 
         [Required(ErrorMessage = "Password Is Required")]
         [DataType(DataType.Password)]
-        public string? Password { get; set; }
+        public string Password { get; set; } = string.Empty;
 
         [Required(ErrorMessage = "Password Is Required")]
         [DataType(DataType.Password)]
         [Compare(nameof(Password), ErrorMessage = "Confirm Password dose'nt match the password !!")]
-        public string? ConfirmPassword { get; set; }
+        public string ConfirmPassword { get; set; } = string.Empty;
 
 
         // [Required(ErrorMessage = "Password is required")]
@@ -38,7 +38,7 @@ namespace StudentTrackingSystem.PL.DTOs
 
         [Required(ErrorMessage = " Email Is Required")]
         [EmailAddress]
-        public string? Email { get; set; }
+        public string Email { get; set; } = string.Empty;
         public  bool IsAgree { get; set; }  
 
     }

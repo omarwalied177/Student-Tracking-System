@@ -32,7 +32,7 @@
                         <div class="card-header bg-primary-gradient text-white py-3">
                             <div class="d-flex justify-content-between align-items-center">
                                 <h3 class="h5 mb-0">
-                                    <i class="fas fa-file-alt me-2"></i>Submissions for: @Model.FirstOrDefault()?.Assignment.Title
+                                    <i class="fas fa-file-alt me-2"></i>Submissions for: @Model.FirstOrDefault()?.Assignment?.Title
                                 </h3>
                                 <a asp-action="TeacherAssignments" class="btn btn-light btn-sm rounded-pill">
                                     <i class="fas fa-arrow-left me-1"></i> Back to Assignments
@@ -68,7 +68,7 @@
                                                     <td>
                                                         <div class="d-flex align-items-center">
                                                             <i class="fas fa-user-graduate text-primary me-2"></i>
-                                                            @submission.Student.UserName
+                                                            @submission.Student?.UserName
                                                         </div>
                                                     </td>
                                                     <td>
@@ -77,7 +77,7 @@
                                                             <div class="d-flex align-items-center">
                                                                 <i class="far fa-calendar-alt text-muted me-2"></i>
                                                                 @submission.SubmissionDate.Value.ToString("MMM dd, yyyy HH:mm")
-                                                                @if (submission.SubmissionDate > submission.Assignment.DueDate)
+                                                                @if (submission.Assignment is not null && submission.SubmissionDate > submission.Assignment.DueDate)
                                                                 {
                                                                     <span class="badge bg-danger ms-2">Late</span>
                                                                 }
@@ -132,7 +132,9 @@
                                                         {
                                                             <div class="progress" style="height: 20px; width: 120px;">
                                                                 @{
-                                                                    var percentage = (submission.ObtainedMarks / submission.Assignment.TotalMarks) * 100;
+                                                                    var obtained = submission.ObtainedMarks ?? 0;
+                                                                    var total = submission.Assignment?.TotalMarks is 0 or null ? 1 : submission.Assignment.TotalMarks;
+                                                                    var percentage = (obtained * 100) / total;
                                                                     var progressClass = percentage >= 50 ? "bg-success" : "bg-danger";
                                                                 }
                                                                 <div class="progress-bar @progressClass" role="progressbar" 
@@ -141,7 +143,7 @@
                                                                      aria-valuemin="0" 
                                                                      aria-valuemax="100"
                                                                      data-bs-toggle="tooltip"
-                                                                     title="@submission.ObtainedMarks / @submission.Assignment.TotalMarks">
+                                                                     title="@submission.ObtainedMarks / @(submission.Assignment?.TotalMarks ?? 0)">
                                                                     @Math.Round((double)percentage, 1)%
                                                                 </div>
                                                             </div>
@@ -158,7 +160,7 @@
                                                                 <input type="hidden" name="StudentAssignmentId" value="@submission.Id" />
                                                                 <div class="input-group input-group-sm" style="width: 150px;">
                                                                     <input type="number" name="ObtainedMarks" class="form-control" 
-                                                                           required min="0" max="@submission.Assignment.TotalMarks" 
+                                                                           required min="0" max="@(submission.Assignment?.TotalMarks ?? 0)" 
                                                                            placeholder="Marks" />
                                                                     <button type="submit" class="btn btn-success">
                                                                         <i class="fas fa-check"></i>

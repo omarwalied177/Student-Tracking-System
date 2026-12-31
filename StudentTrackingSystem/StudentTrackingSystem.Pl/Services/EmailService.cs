@@ -1,4 +1,4 @@
-﻿using System.Net;
+using System.Net;
 using System.Net.Mail;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Configuration;
@@ -11,7 +11,7 @@ public class EmailService : IEmailService
 
     public EmailService(IConfiguration configuration)
     {
-        _mailSettings = configuration.GetSection("MailSettings").Get<MailSettings>();
+        _mailSettings = configuration.GetSection("MailSettings").Get<MailSettings>() ?? new MailSettings();
     }
 
     public async Task SendEmailAsync(string toEmail, string subject, string body)

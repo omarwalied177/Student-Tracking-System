@@ -1,4 +1,4 @@
-﻿using StudentTrackingSystem.BLL.Interfaces;
+using StudentTrackingSystem.BLL.Interfaces;
 using StudentTrackingSystem.DAL.Data.Contexts;
 using StudentTrackingSystem.DAL.Data;
 using Microsoft.EntityFrameworkCore;
@@ -44,7 +44,7 @@ namespace StudentTrackingSystem
                 {
                     options.ForwardedHeaders = Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedFor
                                              | Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedProto;
-                    options.KnownNetworks.Clear();
+                    options.KnownIPNetworks.Clear();
                     options.KnownProxies.Clear();
                 });
                 builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
