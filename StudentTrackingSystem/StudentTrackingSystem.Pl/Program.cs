@@ -156,6 +156,28 @@ namespace StudentTrackingSystem
 
                 app.UseForwardedHeaders();
                 app.UseHttpsRedirection();
+                // Security headers. The CSP allows the CDN styles and fonts the views already use, and nothing else;
+                // inline styles stay allowed because several pages carry a small <style> block.
+                app.Use(async (context, next) =>
+                {
+                    var headers = context.Response.Headers;
+                    headers["X-Content-Type-Options"] = "nosniff";
+                    headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
+                    headers["X-Frame-Options"] = "SAMEORIGIN";
+                    headers["Permissions-Policy"] = "geolocation=(), microphone=(), camera=()";
+                    headers["Content-Security-Policy"] =
+                        "default-src 'self'; " +
+                        "img-src 'self' data:; " +
+                        "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://fonts.googleapis.com; " +
+                        "font-src 'self' data: https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://fonts.gstatic.com; " +
+                        "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; " +
+                        "connect-src 'self'; " +
+                        "frame-ancestors 'self'; " +
+                        "base-uri 'self'; " +
+                        "form-action 'self'";
+                    await next();
+                });
+
                 app.UseStaticFiles();
 
                 app.UseRouting();
